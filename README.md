@@ -40,6 +40,10 @@ GNOME Shell's own workspace scroll handler, so it behaves exactly like
 scrolling in the overview. Over the system menu the volume-scroll tweak takes
 precedence, if enabled.
 
+Optionally a command runs each time a scroll really switches the workspace –
+not at the first or last workspace. With a Logitech MX Master 4, for example,
+`logitune haptic 2` gives haptic feedback on every switch.
+
 Can be switched off in the preferences.
 
 ### Transparent top bar
@@ -103,6 +107,7 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `gap`  | int (0–64) | `0` | Gap in pixels between the boxes when they are pushed together (multiplied by the display scale factor). |
 | `volume-scroll` | bool | `true` | Change the volume by scrolling anywhere on the system menu. |
 | `workspace-scroll` | bool | `true` | Switch workspaces by scrolling on the top bar. |
+| `workspace-scroll-command` | string | `''` | Command run when scrolling actually switches the workspace, e.g. `logitune haptic 2`. |
 | `transparent-top-bar` | bool | `true` | Make the top bar transparent unless a maximized window touches it. |
 | `window-title` | bool | `true` | Show the focused window in the top bar. |
 | `title-show-icon` / `title-show-app` / `title-show-title` | bool | `true` | Which items to show. |
@@ -216,7 +221,9 @@ GNOME.
 
 Scroll events on the panel are passed to `Main.wm.handleWorkspaceScroll()`, the
 same handler GNOME Shell uses in the overview. Panel items that handle scrolling
-themselves stop the event before it reaches the panel. Based on the idea of
+themselves stop the event before it reaches the panel. The active workspace
+index is compared before and after the call; if it changed,
+`workspace-scroll-command` is started with `Util.spawnCommandLine()`. Based on the idea of
 [Panel Workspace Scroll](https://github.com/PolyMeilex/gnome-shell-extension-panel-workspace-scroll).
 
 ### Transparent top bar

@@ -60,6 +60,16 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
         });
         settings.bind('workspace-scroll', workspaceScroll, 'active', Gio.SettingsBindFlags.DEFAULT);
         scrollGroup.add(workspaceScroll);
+
+        const scrollCommand = new Adw.EntryRow({
+            title: 'Befehl beim Wechsel der Arbeitsfläche (z. B. logitune haptic 2)',
+            show_apply_button: true,
+        });
+        scrollCommand.text = settings.get_string('workspace-scroll-command');
+        scrollCommand.connect('apply', () =>
+            settings.set_string('workspace-scroll-command', scrollCommand.text.trim()));
+        settings.bind('workspace-scroll', scrollCommand, 'sensitive', Gio.SettingsBindFlags.GET);
+        scrollGroup.add(scrollCommand);
         page.add(scrollGroup);
 
         const sessionGroup = new Adw.PreferencesGroup({
