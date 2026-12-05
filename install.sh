@@ -102,6 +102,12 @@ build() {
 }
 
 install_ext() {
+    # 'gnome-extensions install --force' empties the old extension directory.
+    # If that is a symlink to a development checkout, it deletes the sources.
+    if [[ -L "$INSTALL_DIR" ]]; then
+        die "$INSTALL_DIR is a symlink to $(readlink -f -- "$INSTALL_DIR") – refusing to install over it, as that would delete its contents. Remove the link first (rm -- '$INSTALL_DIR') or keep using the linked checkout."
+    fi
+
     info "Installing to $INSTALL_DIR"
     gnome-extensions install --force "$ZIP"
 
@@ -137,6 +143,12 @@ enable_ext() {
 uninstall_ext() {
     info "Uninstalling $UUID"
     gnome-extensions disable "$UUID" 2>/dev/null || true
+    # Remove only the link itself, never the checkout it points to.
+    if [[ -L "$INSTALL_DIR" ]]; then
+        rm -- "$INSTALL_DIR"
+        info "Removed symlink $INSTALL_DIR"
+        return
+    fi
     if have gnome-extensions && gnome-extensions uninstall "$UUID" 2>/dev/null; then
         :
     elif [[ -d "$INSTALL_DIR" ]]; then
