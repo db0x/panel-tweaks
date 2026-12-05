@@ -97,5 +97,10 @@
       <summary>Per-window icon and name overrides</summary>
       <description>JSON-encoded array of objects with a "title" (exact window title) and an optional "icon" (icon name) and "name" that replace the app's icon and name. Matching windows are shown even if they skip the taskbar.</description>
     </key>
+    <key name="startup-desktop" type="b">
+      <default>false</default>
+      <summary>Show the desktop instead of the overview after login</summary>
+      <description>GNOME opens the overview after login. With this tweak the session starts on the desktop, also when the extensions are enabled only after the startup animation (where Just Perfection's startup status does nothing). Takes effect at the next login.</description>
+    </key>
   </schema>
 </schemalist>

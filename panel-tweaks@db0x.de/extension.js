@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Panel Tweaks – collection of tweaks for the GNOME top bar.
+// Panel Tweaks – collection of tweaks for the GNOME top bar (and a few
+// small shell annoyances around it).
 //
 // Each tweak lives in its own module and can be switched on and off in the
 // preferences.
@@ -12,6 +13,7 @@ import {VolumeScroll} from './volumeScroll.js';
 import {WorkspaceScroll} from './workspaceScroll.js';
 import {TransparentTopBar} from './transparentTopBar.js';
 import {WindowTitle} from './windowTitle.js';
+import {StartupDesktop} from './startupDesktop.js';
 
 // settings key that switches a tweak on/off (null = always on) → class
 const TWEAKS = [
@@ -20,6 +22,7 @@ const TWEAKS = [
     {key: 'workspace-scroll', Tweak: WorkspaceScroll},
     {key: 'transparent-top-bar', Tweak: TransparentTopBar},
     {key: 'window-title', Tweak: WindowTitle},
+    {key: 'startup-desktop', Tweak: StartupDesktop},
 ];
 
 export default class PanelTweaksExtension extends Extension {

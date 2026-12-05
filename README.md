@@ -75,6 +75,20 @@ the window list (e.g. drop-down terminals like Guake).
 Settings and rules are on the *Fenstertitel* page of the preferences. Based on
 [Window title is back](https://github.com/fthx/window-title-is-back) by fthx.
 
+### Start on the desktop
+
+Not a panel tweak, but just as annoying: after login GNOME opens the
+overview. With this tweak the session starts on the desktop instead.
+
+This also helps if Just Perfection's *startup status* is set to *Desktop* and
+the overview shows up anyway: with many extensions installed, GNOME often
+enables them only after the startup animation, and then Just Perfection does
+nothing (see [How it works](#start-on-the-desktop-1)). In that case Panel
+Tweaks can't prevent the overview either, but it closes it again right away.
+
+Off by default; switch it on under *Anmeldung* in the preferences. It takes
+effect at the next login.
+
 ## Settings
 
 Open the preferences with the Extensions app or:
@@ -102,6 +116,7 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `opacity-maximized` | int (0–100) | `100` | Panel opacity in percent while a maximized window without a rule touches it. |
 | `opacity-transition` | int (0–2000) | `250` | Duration of the opacity change in milliseconds; 0 = instant. |
 | `opacity-rules` | string (JSON) | `'[]'` | Per-app opacity, e.g. `[{"wmClass":"firefox","opacity":0.5},{"title":"Guake!","opacity":0}]` |
+| `startup-desktop` | bool | `false` | Show the desktop instead of the overview after login. |
 
 The settings can also be changed from the command line:
 
@@ -170,7 +185,8 @@ gnome-extensions install --force panel-tweaks@db0x.de.shell-extension.zip
 ## How it works
 
 Each tweak lives in its own module (`overflow.js`, `volumeScroll.js`,
-`workspaceScroll.js`, `transparentTopBar.js`, `windowTitle.js`) and is
+`workspaceScroll.js`, `transparentTopBar.js`, `windowTitle.js`,
+`startupDesktop.js`) and is
 created and destroyed by `extension.js` according to the settings.
 
 ### Overflow
@@ -221,6 +237,37 @@ A `PanelMenu.Button` with GNOME's own `AppMenu` is added to the left box. It
 follows `global.display`'s `focus-window` and the focused window's title, and
 looks up the app with `Shell.WindowTracker`. Windows that skip the taskbar are
 hidden, except modal dialogs and windows matching a rule.
+
+### Start on the desktop
+
+GNOME chooses the startup animation in
+`LayoutManager._prepareStartupAnimation()` by reading
+`Main.sessionMode.hasOverview`. That method runs from a low-priority idle
+callback as soon as the background is loaded. Extensions are loaded
+asynchronously: first the metadata of *every installed* extension, one `await`
+after another, and only then are the enabled ones enabled. With many
+extensions installed, the startup animation, overview included, is usually
+over before the first extension is enabled. Just Perfection only changes
+`hasOverview` while `Main.layoutManager._startingUp` is set, so then it does
+nothing.
+
+The tweak handles every point at which it can be enabled:
+
+- **Startup still being prepared:** it shadows
+  `Main.overview.runStartupAnimation()` on the instance. GNOME calls that at
+  the very end of the preparation. The replacement sets the overview controls
+  back to `HIDDEN` (they start at `WINDOW_PICKER`) and runs the zoom-in
+  animation GNOME uses without an overview. On `startup-complete` the shadow
+  method is removed.
+- **Overview startup animation running:** the overview is hidden at
+  `startup-complete`.
+- **Startup already complete, overview shown:** the overview is hidden right
+  away.
+
+Only the first construction within 30 seconds after the module was loaded
+counts as the login. Switching the tweak on later, re-enabling the extension or
+unlocking the screen never closes an overview you opened yourself. The journal
+shows which path was taken (`[panel-tweaks] startup: …`).
 
 ## Development
 

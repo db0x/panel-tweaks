@@ -62,6 +62,17 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
         scrollGroup.add(workspaceScroll);
         page.add(scrollGroup);
 
+        const sessionGroup = new Adw.PreferencesGroup({
+            title: 'Anmeldung',
+        });
+        const startupDesktop = new Adw.SwitchRow({
+            title: 'Nach der Anmeldung auf dem Desktop starten',
+            subtitle: 'Statt der Übersicht erscheint der Desktop. Wirkt ab der nächsten Anmeldung',
+        });
+        settings.bind('startup-desktop', startupDesktop, 'active', Gio.SettingsBindFlags.DEFAULT);
+        sessionGroup.add(startupDesktop);
+        page.add(sessionGroup);
+
         window.add(page);
         window.add(new TransparencyPage(settings));
         window.add(new WindowTitlePage(settings));
