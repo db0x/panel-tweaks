@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Volume scroll: change the output volume by scrolling anywhere on the
 // system menu button (all indicator icons and the space around them), not
 // only on the speaker icon.

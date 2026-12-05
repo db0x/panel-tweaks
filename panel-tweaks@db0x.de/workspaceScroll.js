@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Workspace scroll: switch workspaces by scrolling on the top bar.
 //
 // Uses GNOME Shell's own handler (the one behind overview and workspace

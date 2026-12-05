@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Preferences page for the transparent-top-bar tweak: on/off switch and the
 // per-app opacity rules (JSON in the `opacity-rules` key).
 

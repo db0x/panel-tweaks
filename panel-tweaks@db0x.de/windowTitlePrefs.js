@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Preferences page for the window-title tweak: on/off switch, display options
 // and per-window rules (JSON in the `title-rules` key).
 

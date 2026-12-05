@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Window title: shows icon, app name and title of the focused window in the
 // left part of the top bar, with the app menu on click.
 //

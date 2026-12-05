@@ -1,6 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Transparent top bar: the panel is transparent unless a maximized window on
 // the primary monitor touches it. Then it turns black, with an opacity that
 // can be overridden per app.
+//
+// Based on "Transparent Top Bar" by Hai Zhang (zhanghai)
+// (https://github.com/zhanghai/gnome-shell-extension-transparent-top-bar,
+// GPL-2.0-or-later), with modifications.
 //
 // Per-app panel opacity overrides are configured in the preferences and
 // stored as JSON in the `opacity-rules` GSettings key. A window matching

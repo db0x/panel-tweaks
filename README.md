@@ -54,7 +54,8 @@ matching windows touch the bar, the highest opacity wins. On Wayland,
 window title for those.
 
 The rules are edited on the *Transparenz* page of the preferences. The tweak
-can be switched off there as well.
+can be switched off there as well. Based on
+[Transparent Top Bar](https://github.com/zhanghai/gnome-shell-extension-transparent-top-bar) by Hai Zhang.
 
 ### Window title
 
@@ -230,3 +231,20 @@ journalctl -f -o cat /usr/bin/gnome-shell
 ```
 
 After changing the schema, recompile it with `glib-compile-schemas schemas/`.
+
+## License and credits
+
+Panel Tweaks is free software, licensed under the
+[GNU General Public License, version 3 or later](LICENSE)
+(`GPL-3.0-or-later`).
+
+It builds on the work of others:
+
+- **Window title** is based on
+  [Window title is back](https://github.com/fthx/window-title-is-back) by fthx.
+- **Transparent top bar** is a modified version of
+  [Transparent Top Bar](https://github.com/zhanghai/gnome-shell-extension-transparent-top-bar)
+  by Hai Zhang (GPL-2.0-or-later).
+- **Workspace scroll** follows the idea of
+  [Panel Workspace Scroll](https://github.com/PolyMeilex/gnome-shell-extension-panel-workspace-scroll)
+  by PolyMeilex.

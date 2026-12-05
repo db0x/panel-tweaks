@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Overflow: gives the right side of the top bar the room it needs.
 //
 // Panel.vfunc_allocate() centres _centerBox and limits _rightBox to the room

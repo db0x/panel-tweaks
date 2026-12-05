@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Panel Tweaks – collection of tweaks for the GNOME top bar.
 //
 // Each tweak lives in its own module and can be switched on and off in the
