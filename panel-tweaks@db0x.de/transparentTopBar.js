@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Transparent top bar: the panel is transparent unless a maximized window on
-// the primary monitor touches it. Then it turns black, with an opacity that
-// can be overridden per app.
+// Transparent top bar: the panel background is black with the opacity of
+// `opacity-free` (default 0 %, transparent) unless a maximized window on the
+// primary monitor touches it. Then it uses `opacity-maximized` (default
+// 100 %, opaque), which can be overridden per app. Changes fade over
+// `opacity-transition` milliseconds.
 //
 // Based on "Transparent Top Bar" by Hai Zhang (zhanghai)
 // (https://github.com/zhanghai/gnome-shell-extension-transparent-top-bar,
@@ -10,8 +12,8 @@
 //
 // Per-app panel opacity overrides are configured in the preferences and
 // stored as JSON in the `opacity-rules` GSettings key. A window matching
-// `title` or `wmClass` gets `opacity` (0-1) instead of the default of 1
-// (fully opaque) when it triggers the panel to go non-transparent. Prefer
+// `title` or `wmClass` gets `opacity` (0-1) instead of `opacity-maximized`
+// when it triggers the panel to go non-transparent. Prefer
 // wmClass when it works, but on Wayland get_wm_class() is unreliable for
 // native (XDG-shell) clients such as Electron apps, so title matching may be
 // required instead.
@@ -27,10 +29,15 @@ export class TransparentTopBar {
         this._opacityRules = [];
 
         this._loadOpacityRules();
-        this._settings.connectObject('changed::opacity-rules', () => {
-            this._loadOpacityRules();
-            this._updateTransparent();
-        }, this);
+        this._settings.connectObject(
+            'changed::opacity-rules', () => {
+                this._loadOpacityRules();
+                this._updateTransparent();
+            },
+            'changed::opacity-free', () => this._updateTransparent(),
+            'changed::opacity-maximized', () => this._updateTransparent(),
+            'changed::opacity-transition', () => this._updateTransparent(),
+            this);
 
         const update = this._updateTransparent.bind(this);
         Main.overview.connectObject(
@@ -96,8 +103,10 @@ export class TransparentTopBar {
     }
 
     _updateTransparent() {
+        // The overview and the lock screen have their own backgrounds: keep
+        // the panel fully transparent there, as in stock GNOME.
         if (Main.panel.has_style_pseudo_class('overview') || !Main.sessionMode.hasWindows) {
-            this._setTransparent(true);
+            this._setOpacity(0);
             return;
         }
 
@@ -129,27 +138,37 @@ export class TransparentTopBar {
         });
 
         if (nearWindows.length === 0) {
-            this._setTransparent(true);
+            this._setOpacity(this._settings.get_int('opacity-free') / 100);
             return;
         }
 
         const opacity = Math.max(...nearWindows.map(metaWindow => this._getOpacityFor(metaWindow)));
-        this._setTransparent(false, opacity);
+        this._setOpacity(opacity);
     }
 
-    _setTransparent(transparent, opacity) {
-        if (transparent)
-            Main.panel.set_style('background-color: rgba(0, 0, 0, 0)');
-        else
-            Main.panel.set_style(`background-color: rgba(0, 0, 0, ${opacity})`);
+    _setOpacity(opacity) {
+        // St animates background-color changes for transition-duration.
+        const duration = this._settings.get_int('opacity-transition');
+        Main.panel.set_style(
+            `background-color: rgba(0, 0, 0, ${opacity}); transition-duration: ${duration}ms;`);
     }
 
     _isMaximized(metaWindow) {
         // GNOME 49+ has is_maximized(); older versions expose the
         // maximized_horizontally/vertically properties.
-        if (typeof metaWindow.is_maximized === 'function')
-            return metaWindow.is_maximized();
-        return metaWindow.maximized_horizontally && metaWindow.maximized_vertically;
+        if (typeof metaWindow.is_maximized === 'function') {
+            if (metaWindow.is_maximized())
+                return true;
+        } else if (metaWindow.maximized_horizontally && metaWindow.maximized_vertically) {
+            return true;
+        }
+
+        // Drop-down terminals such as Guake position and size themselves
+        // instead of maximizing: treat a window spanning the full width of
+        // its monitor's work area as maximized too.
+        const workArea = metaWindow.get_work_area_current_monitor();
+        const frame = metaWindow.get_frame_rect();
+        return frame.x <= workArea.x && frame.x + frame.width >= workArea.x + workArea.width;
     }
 
     _getOpacityFor(metaWindow) {
@@ -158,6 +177,6 @@ export class TransparentTopBar {
         const rule = this._opacityRules.find(r =>
             (r.title !== undefined && r.title === title) ||
             (r.wmClass !== undefined && r.wmClass === wmClass));
-        return rule ? rule.opacity : 1;
+        return rule ? rule.opacity : this._settings.get_int('opacity-maximized') / 100;
     }
 }

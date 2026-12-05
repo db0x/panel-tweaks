@@ -30,6 +30,23 @@
       <summary>Make the top bar transparent</summary>
       <description>The top bar is transparent unless a maximized window on the primary monitor touches it.</description>
     </key>
+    <key name="opacity-free" type="i">
+      <range min="0" max="100"/>
+      <default>0</default>
+      <summary>Panel opacity in percent while no maximized window touches it</summary>
+    </key>
+    <key name="opacity-maximized" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Panel opacity in percent while a maximized window touches it</summary>
+      <description>Used for maximized windows without a matching per-app rule.</description>
+    </key>
+    <key name="opacity-transition" type="i">
+      <range min="0" max="2000"/>
+      <default>250</default>
+      <summary>Duration of the panel opacity transition in milliseconds</summary>
+      <description>0 switches the opacity instantly.</description>
+    </key>
     <key name="opacity-rules" type="s">
       <default>'[]'</default>
       <summary>Per-app panel opacity rules</summary>

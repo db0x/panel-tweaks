@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Preferences page for the transparent-top-bar tweak: on/off switch and the
-// per-app opacity rules (JSON in the `opacity-rules` key).
+// Preferences page for the transparent-top-bar tweak: on/off switch, the two
+// global opacities, the transition time and the per-app opacity rules (JSON in the `opacity-rules`
+// key).
 
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
@@ -27,9 +28,28 @@ class TransparencyPage extends Adw.PreferencesPage {
         mainGroup.add(enabled);
         this.add(mainGroup);
 
+        const opacityGroup = new Adw.PreferencesGroup({
+            title: 'Deckkraft',
+            description: '0 % = durchsichtig, 100 % = schwarz',
+        });
+        settings.bind('transparent-top-bar', opacityGroup, 'sensitive', Gio.SettingsBindFlags.GET);
+        this._opacitySpin(opacityGroup, 'opacity-free', 'Freie Leiste',
+            'Kein maximiertes Fenster liegt an der Leiste an');
+        this._opacitySpin(opacityGroup, 'opacity-maximized', 'Maximiertes Fenster',
+            'Ein maximiertes Fenster ohne eigene Regel liegt an der Leiste an');
+
+        const transitionRow = new Adw.SpinRow({
+            title: 'Übergangszeit',
+            subtitle: 'Dauer des Wechsels zwischen den Deckkräften in Millisekunden (0 = sofort)',
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 2000, step_increment: 50, page_increment: 250}),
+        });
+        settings.bind('opacity-transition', transitionRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+        opacityGroup.add(transitionRow);
+        this.add(opacityGroup);
+
         this._group = new Adw.PreferencesGroup({
             title: 'Deckkraft pro Anwendung',
-            description: 'Legt die Deckkraft der Leiste fest, wenn ein passendes Fenster (Titel oder WM-Klasse) an ihr anliegt. Die erste passende Regel gilt.',
+            description: 'Ersetzt die Deckkraft für maximierte Fenster, wenn das anliegende Fenster zu Titel oder WM-Klasse passt. Die erste passende Regel gilt.',
         });
         settings.bind('transparent-top-bar', this._group, 'sensitive', Gio.SettingsBindFlags.GET);
         this.add(this._group);
@@ -45,6 +65,17 @@ class TransparencyPage extends Adw.PreferencesPage {
 
         this._rows = [];
         this._rebuild();
+    }
+
+    _opacitySpin(group, key, title, subtitle) {
+        const row = new Adw.SpinRow({
+            title,
+            subtitle,
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, page_increment: 10}),
+        });
+        this._settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(row);
+        return row;
     }
 
     _loadRules() {

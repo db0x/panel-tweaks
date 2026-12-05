@@ -45,9 +45,12 @@ Can be switched off in the preferences.
 ### Transparent top bar
 
 The top bar is transparent as long as no maximized window on the primary
-monitor touches it. Then it turns black, fully opaque by default.
+monitor touches it. Then it turns black, fully opaque by default. Both values
+are configurable: the opacity of the free bar (default 0 %) and the opacity
+while a maximized window touches it (default 100 %). In the overview and on the
+lock screen the bar always stays transparent.
 
-Per-app rules override that opacity: a rule matches a window by its title or
+Per-app rules override the opacity for maximized windows: a rule matches a window by its title or
 its WM class and sets an opacity from 0 (transparent) to 1 (opaque). If several
 matching windows touch the bar, the highest opacity wins. On Wayland,
 `wmClass` is unreliable for some native clients (e.g. Electron apps); use the
@@ -95,6 +98,9 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `title-width` | int (10–100) | `80` | Indicator width; 100 = 40 % of the panel width. |
 | `title-ease-time` | int (0–300) | `150` | Fade in/out time in milliseconds. |
 | `title-rules` | string (JSON) | `'[]'` | Per-window overrides, e.g. `[{"title":"Guake!","icon":"utilities-terminal","name":"Terminal"}]` |
+| `opacity-free` | int (0–100) | `0` | Panel opacity in percent while no maximized window touches it. |
+| `opacity-maximized` | int (0–100) | `100` | Panel opacity in percent while a maximized window without a rule touches it. |
+| `opacity-transition` | int (0–2000) | `250` | Duration of the opacity change in milliseconds; 0 = instant. |
 | `opacity-rules` | string (JSON) | `'[]'` | Per-app opacity, e.g. `[{"wmClass":"firefox","opacity":0.5},{"title":"Guake!","opacity":0}]` |
 
 The settings can also be changed from the command line:
@@ -203,9 +209,11 @@ The tweak watches the overview, the session mode and the allocation and
 visibility of every window actor. On each change it looks for maximized windows
 on the active workspace and the primary monitor whose top edge is within 5
 logical pixels of the bottom of the panel. It then sets the panel's inline
-background colour: transparent if there is no such window, otherwise black
-with the highest opacity of their rules. On disable, the inline style is
-removed again.
+background colour: black with the `opacity-free` opacity if there is no such
+window, otherwise black with the highest opacity of their rules, falling back
+to `opacity-maximized` for windows without a rule. The inline style also sets
+`transition-duration` to `opacity-transition`, so St fades between the
+opacities. On disable, the inline style is removed again.
 
 ### Window title
 
