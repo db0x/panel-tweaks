@@ -27,6 +27,7 @@ export class TransparentTopBar {
         this._settings = settings;
         this._windowSignalIds = new Map();
         this._opacityRules = [];
+        this._style = null;
 
         this._loadOpacityRules();
         this._settings.connectObject(
@@ -45,6 +46,15 @@ export class TransparentTopBar {
             'hiding', update,
             this);
         Main.sessionMode.connectObject('updated', update, this);
+
+        // Overview._hideDone() ends every overview with `Main.panel.style =
+        // null`, after the 'hidden' signal: that would leave the panel
+        // transparent over a maximized window. Put our style back whenever
+        // someone else replaces it.
+        Main.panel.connectObject('notify::style', () => {
+            if (this._style !== null && Main.panel.style !== this._style)
+                Main.panel.set_style(this._style);
+        }, this);
 
         for (const metaWindowActor of global.get_window_actors())
             this._onWindowActorAdded(metaWindowActor.get_parent(), metaWindowActor);
@@ -68,6 +78,8 @@ export class TransparentTopBar {
         global.window_group.disconnectObject(this);
         Main.sessionMode.disconnectObject(this);
         Main.overview.disconnectObject(this);
+        Main.panel.disconnectObject(this);
+        this._style = null;
         this._settings.disconnectObject(this);
         this._settings = null;
         this._opacityRules = [];
@@ -149,8 +161,8 @@ export class TransparentTopBar {
     _setOpacity(opacity) {
         // St animates background-color changes for transition-duration.
         const duration = this._settings.get_int('opacity-transition');
-        Main.panel.set_style(
-            `background-color: rgba(0, 0, 0, ${opacity}); transition-duration: ${duration}ms;`);
+        this._style = `background-color: rgba(0, 0, 0, ${opacity}); transition-duration: ${duration}ms;`;
+        Main.panel.set_style(this._style);
     }
 
     _isMaximized(metaWindow) {
