@@ -1,0 +1,35 @@
+# --- GNOME Shell Extension ---
+# Kompilierte GSettings-Schemas (werden per glib-compile-schemas erzeugt)
+gschemas.compiled
+
+# Gepackte Extension (gnome-extensions pack)
+*.shell-extension.zip
+*.zip
+
+# Kompilierte Übersetzungen
+*.mo
+locale/
+
+# Build-Ausgaben
+build/
+dist/
+_build/
+
+# TypeScript-/Node-Tooling (falls verwendet)
+node_modules/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# --- VS Code ---
+.vscode/
+.history/
+*.vsix
+*.code-workspace
+
+# --- Editor / OS ---
+*~
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

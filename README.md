@@ -1,0 +1,232 @@
+# Panel Tweaks
+
+A collection of tweaks for the GNOME Shell top bar.
+
+Supports GNOME Shell 46 – 50.
+
+## Features
+
+### Overflow handling
+
+By default GNOME keeps the centre box (the clock) centred and squeezes the right
+box (system indicators, tray icons, …) into whatever space is left. With many
+indicators, items on the right get cut off.
+
+Panel Tweaks detects when the right box does not fit and moves the centre box to
+the left so the right side gets the room it needs. Two modes are available:
+
+| Mode | Behaviour |
+|------|-----------|
+| **Shift** (default) | Moves the centre box left only as far as needed. |
+| **Left** | Stops centring and places the centre box right after the left box. |
+
+When there is enough room, the panel looks exactly like stock GNOME.
+
+Right-to-left layouts are left untouched.
+
+### Volume scroll
+
+Stock GNOME only changes the volume when you scroll directly over the speaker
+icon. With this tweak, scrolling anywhere on the system menu in the top bar
+changes the output volume: over any of its icons (network, battery, …) and the
+space between and around them. The usual volume OSD is shown.
+
+Can be switched off in the preferences.
+
+### Workspace scroll
+
+Scrolling on the top bar switches to the previous or next workspace. It uses
+GNOME Shell's own workspace scroll handler, so it behaves exactly like
+scrolling in the overview. Over the system menu the volume-scroll tweak takes
+precedence, if enabled.
+
+Can be switched off in the preferences.
+
+### Transparent top bar
+
+The top bar is transparent as long as no maximized window on the primary
+monitor touches it. Then it turns black, fully opaque by default.
+
+Per-app rules override that opacity: a rule matches a window by its title or
+its WM class and sets an opacity from 0 (transparent) to 1 (opaque). If several
+matching windows touch the bar, the highest opacity wins. On Wayland,
+`wmClass` is unreliable for some native clients (e.g. Electron apps); use the
+window title for those.
+
+The rules are edited on the *Transparenz* page of the preferences. The tweak
+can be switched off there as well.
+
+### Window title
+
+Shows the icon, the app name and the title of the focused window in the left
+part of the top bar. A click opens the app menu (as in GNOME 3.x). Each item can
+be switched on and off; icon colour, icon size, fixed width and fade time are
+configurable.
+
+Per-window rules replace the icon and/or the app name for a window with an
+exact title, e.g. to give a game running under Wine or a VM window a proper
+icon and name. Windows matching a rule are shown even if they don't appear in
+the window list (e.g. drop-down terminals like Guake).
+
+Settings and rules are on the *Fenstertitel* page of the preferences. Based on
+[Window title is back](https://github.com/fthx/window-title-is-back) by fthx.
+
+## Settings
+
+Open the preferences with the Extensions app or:
+
+```sh
+gnome-extensions prefs panel-tweaks@db0x.de
+```
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `mode` | `shift` \| `left` | `shift` | What to do when the right box overflows. |
+| `gap`  | int (0–64) | `0` | Gap in pixels between the boxes when they are pushed together (multiplied by the display scale factor). |
+| `volume-scroll` | bool | `true` | Change the volume by scrolling anywhere on the system menu. |
+| `workspace-scroll` | bool | `true` | Switch workspaces by scrolling on the top bar. |
+| `transparent-top-bar` | bool | `true` | Make the top bar transparent unless a maximized window touches it. |
+| `window-title` | bool | `true` | Show the focused window in the top bar. |
+| `title-show-icon` / `title-show-app` / `title-show-title` | bool | `true` | Which items to show. |
+| `title-colored-icon` | bool | `false` | Colored icon; otherwise the indicator is desaturated. |
+| `title-icon-size` | int (12–26) | `16` | Icon size in pixels. |
+| `title-fixed-width` | bool | `true` | Give the indicator a fixed width. |
+| `title-width` | int (10–100) | `80` | Indicator width; 100 = 40 % of the panel width. |
+| `title-ease-time` | int (0–300) | `150` | Fade in/out time in milliseconds. |
+| `title-rules` | string (JSON) | `'[]'` | Per-window overrides, e.g. `[{"title":"Guake!","icon":"utilities-terminal","name":"Terminal"}]` |
+| `opacity-rules` | string (JSON) | `'[]'` | Per-app opacity, e.g. `[{"wmClass":"firefox","opacity":0.5},{"title":"Guake!","opacity":0}]` |
+
+The settings can also be changed from the command line:
+
+```sh
+gsettings --schemadir ~/.local/share/gnome-shell/extensions/panel-tweaks@db0x.de/schemas \
+  set org.gnome.shell.extensions.panel-tweaks mode left
+```
+
+## Installation
+
+### Quick install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/db0x/panel-tweaks/main/install.sh | bash
+```
+
+The script downloads the sources, builds the extension package, installs it for
+the current user and enables it. On Wayland, log out and back in afterwards so
+GNOME Shell loads the extension.
+
+Requirements: `curl`, `tar` and `gnome-extensions` (part of GNOME Shell).
+
+To uninstall:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/db0x/panel-tweaks/main/install.sh | bash -s -- --uninstall
+```
+
+### From a local checkout
+
+```sh
+git clone https://github.com/db0x/panel-tweaks.git
+cd panel-tweaks
+./install.sh
+```
+
+| Option | Effect |
+|--------|--------|
+| `--no-enable` | Build and install, but don't enable |
+| `--pack` | Only build `dist/panel-tweaks@db0x.de.shell-extension.zip` |
+| `--uninstall` | Disable and remove the extension |
+
+### Manually
+
+```sh
+git clone https://github.com/db0x/panel-tweaks.git
+cd panel-tweaks
+cp -r panel-tweaks@db0x.de ~/.local/share/gnome-shell/extensions/
+glib-compile-schemas ~/.local/share/gnome-shell/extensions/panel-tweaks@db0x.de/schemas
+```
+
+Then log out and back in (on Wayland) or restart GNOME Shell with
+<kbd>Alt</kbd>+<kbd>F2</kbd>, `r` (on X11), and enable the extension:
+
+```sh
+gnome-extensions enable panel-tweaks@db0x.de
+```
+
+### As a package
+
+```sh
+gnome-extensions pack panel-tweaks@db0x.de
+gnome-extensions install --force panel-tweaks@db0x.de.shell-extension.zip
+```
+
+## How it works
+
+Each tweak lives in its own module (`overflow.js`, `volumeScroll.js`,
+`workspaceScroll.js`, `transparentTopBar.js`, `windowTitle.js`) and is
+created and destroyed by `extension.js` according to the settings.
+
+### Overflow
+
+`Panel.vfunc_allocate()` centres the centre box and limits the right box to the
+space between the centre box and the right edge of the screen. The vfunc can't
+be replaced on an existing GJS class. But it calls `_centerBox.allocate()` and
+`_rightBox.allocate()` from JavaScript. So the extension shadows these two
+methods on the instances and adjusts the boxes there.
+
+- No actors are reparented, so other extensions that add indicators keep
+  working.
+- The decision depends only on natural widths, never on the current
+  allocation, so it can't cause relayout loops.
+- On disable, the original methods are restored, including patches installed
+  by other extensions.
+
+### Volume scroll
+
+The speaker icon handles scroll events itself and stops them there. The other
+icons don't react to scrolling, so their scroll events bubble up to the system
+menu button. The extension listens there and forwards them to the speaker
+icon's own handler, which keeps the step size and the OSD identical to stock
+GNOME.
+
+### Workspace scroll
+
+Scroll events on the panel are passed to `Main.wm.handleWorkspaceScroll()`, the
+same handler GNOME Shell uses in the overview. Panel items that handle scrolling
+themselves stop the event before it reaches the panel. Based on the idea of
+[Panel Workspace Scroll](https://github.com/PolyMeilex/gnome-shell-extension-panel-workspace-scroll).
+
+### Transparent top bar
+
+The tweak watches the overview, the session mode and the allocation and
+visibility of every window actor. On each change it looks for maximized windows
+on the active workspace and the primary monitor whose top edge is within 5
+logical pixels of the bottom of the panel. It then sets the panel's inline
+background colour: transparent if there is no such window, otherwise black
+with the highest opacity of their rules. On disable, the inline style is
+removed again.
+
+### Window title
+
+A `PanelMenu.Button` with GNOME's own `AppMenu` is added to the left box. It
+follows `global.display`'s `focus-window` and the focused window's title, and
+looks up the app with `Shell.WindowTracker`. Windows that skip the taskbar are
+hidden, except modal dialogs and windows matching a rule.
+
+## Development
+
+Test in a nested GNOME Shell session (GNOME 49+):
+
+```sh
+dbus-run-session gnome-shell --devkit --wayland
+```
+
+On GNOME 46 – 48 use `dbus-run-session -- gnome-shell --nested --wayland` instead.
+
+Watch the logs:
+
+```sh
+journalctl -f -o cat /usr/bin/gnome-shell
+```
+
+After changing the schema, recompile it with `glib-compile-schemas schemas/`.

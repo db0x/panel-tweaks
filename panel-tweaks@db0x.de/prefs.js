@@ -1,0 +1,67 @@
+import Adw from 'gi://Adw';
+import Gtk from 'gi://Gtk';
+import Gio from 'gi://Gio';
+import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+import {TransparencyPage} from './transparencyPrefs.js';
+import {WindowTitlePage} from './windowTitlePrefs.js';
+
+const MODES = ['shift', 'left'];
+
+export default class PanelTweaksPrefs extends ExtensionPreferences {
+    fillPreferencesWindow(window) {
+        const settings = this.getSettings();
+        const page = new Adw.PreferencesPage({
+            title: 'Allgemein',
+            icon_name: 'preferences-system-symbolic',
+        });
+        const group = new Adw.PreferencesGroup({
+            title: 'Wenn rechts der Platz nicht reicht',
+        });
+
+        const mode = new Adw.ComboRow({
+            title: 'Verhalten',
+            subtitle: 'Uhr nur so weit wie nötig nach links schieben, oder Zentrierung aufgeben',
+            model: Gtk.StringList.new(['Mitte nach links schieben', 'Mitte aufgeben (Uhr links)']),
+        });
+        mode.selected = Math.max(0, MODES.indexOf(settings.get_string('mode')));
+        mode.connect('notify::selected', () => settings.set_string('mode', MODES[mode.selected]));
+        group.add(mode);
+
+        const gap = new Adw.SpinRow({
+            title: 'Abstand',
+            subtitle: 'Pixel zwischen den Bereichen, wenn sie zusammengeschoben werden',
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 64, step_increment: 1}),
+        });
+        settings.bind('gap', gap, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(gap);
+
+        page.add(group);
+
+        const menuGroup = new Adw.PreferencesGroup({
+            title: 'Systemmenü',
+        });
+        const volumeScroll = new Adw.SwitchRow({
+            title: 'Lautstärke überall scrollen',
+            subtitle: 'Mausrad über allen Symbolen des Systemmenüs ändert die Lautstärke, nicht nur über dem Lautsprecher',
+        });
+        settings.bind('volume-scroll', volumeScroll, 'active', Gio.SettingsBindFlags.DEFAULT);
+        menuGroup.add(volumeScroll);
+        page.add(menuGroup);
+
+        const scrollGroup = new Adw.PreferencesGroup({
+            title: 'Leiste',
+        });
+        const workspaceScroll = new Adw.SwitchRow({
+            title: 'Arbeitsfläche per Mausrad wechseln',
+            subtitle: 'Scrollen auf der oberen Leiste wechselt zur vorherigen oder nächsten Arbeitsfläche',
+        });
+        settings.bind('workspace-scroll', workspaceScroll, 'active', Gio.SettingsBindFlags.DEFAULT);
+        scrollGroup.add(workspaceScroll);
+        page.add(scrollGroup);
+
+        window.add(page);
+        window.add(new TransparencyPage(settings));
+        window.add(new WindowTitlePage(settings));
+    }
+}

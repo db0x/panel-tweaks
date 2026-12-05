@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.panel-tweaks" path="/org/gnome/shell/extensions/panel-tweaks/">
+    <key name="mode" type="s">
+      <choices>
+        <choice value="shift"/>
+        <choice value="left"/>
+      </choices>
+      <default>'shift'</default>
+      <summary>What to do when the right box overflows</summary>
+      <description>shift: move the centre box left just as far as needed. left: give up centring and place the centre box right after the left box.</description>
+    </key>
+    <key name="gap" type="i">
+      <range min="0" max="64"/>
+      <default>0</default>
+      <summary>Gap in pixels between the boxes when they are pushed together</summary>
+    </key>
+    <key name="volume-scroll" type="b">
+      <default>true</default>
+      <summary>Change the volume by scrolling anywhere on the system menu</summary>
+      <description>Scrolling over any icon of the system menu in the top bar, or the space around them, changes the output volume – not only over the speaker icon.</description>
+    </key>
+    <key name="workspace-scroll" type="b">
+      <default>true</default>
+      <summary>Switch workspaces by scrolling on the top bar</summary>
+      <description>Scrolling on the top bar switches to the previous or next workspace, like scrolling in the overview. Items that handle scrolling themselves, such as the system menu with volume scroll, are not affected.</description>
+    </key>
+    <key name="transparent-top-bar" type="b">
+      <default>true</default>
+      <summary>Make the top bar transparent</summary>
+      <description>The top bar is transparent unless a maximized window on the primary monitor touches it.</description>
+    </key>
+    <key name="opacity-rules" type="s">
+      <default>'[]'</default>
+      <summary>Per-app panel opacity rules</summary>
+      <description>JSON-encoded array of objects with a "title" or "wmClass" match and an "opacity" (0-1) to apply to the top panel when a matching window is near it.</description>
+    </key>
+    <key name="window-title" type="b">
+      <default>true</default>
+      <summary>Show the focused window in the top bar</summary>
+      <description>Shows icon, app name and title of the focused window in the left part of the top bar, with the app menu on click.</description>
+    </key>
+    <key name="title-show-icon" type="b">
+      <default>true</default>
+      <summary>Show the focused app icon</summary>
+    </key>
+    <key name="title-show-app" type="b">
+      <default>true</default>
+      <summary>Show the focused app name</summary>
+    </key>
+    <key name="title-show-title" type="b">
+      <default>true</default>
+      <summary>Show the focused window title</summary>
+    </key>
+    <key name="title-colored-icon" type="b">
+      <default>false</default>
+      <summary>Colored icon (otherwise the indicator is desaturated)</summary>
+    </key>
+    <key name="title-fixed-width" type="b">
+      <default>true</default>
+      <summary>Give the indicator a fixed width</summary>
+    </key>
+    <key name="title-width" type="i">
+      <range min="10" max="100"/>
+      <default>80</default>
+      <summary>Indicator width; 100 = 40 % of the panel width</summary>
+    </key>
+    <key name="title-icon-size" type="i">
+      <range min="12" max="26"/>
+      <default>16</default>
+      <summary>App icon size in pixels</summary>
+    </key>
+    <key name="title-ease-time" type="i">
+      <range min="0" max="300"/>
+      <default>150</default>
+      <summary>Fade in/out time in milliseconds</summary>
+    </key>
+    <key name="title-rules" type="s">
+      <default>'[]'</default>
+      <summary>Per-window icon and name overrides</summary>
+      <description>JSON-encoded array of objects with a "title" (exact window title) and an optional "icon" (icon name) and "name" that replace the app's icon and name. Matching windows are shown even if they skip the taskbar.</description>
+    </key>
+  </schema>
+</schemalist>
