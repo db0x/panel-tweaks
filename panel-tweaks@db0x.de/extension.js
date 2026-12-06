@@ -22,6 +22,7 @@ import {WorkspaceScroll} from './workspaceScroll.js';
 import {TransparentTopBar} from './transparentTopBar.js';
 import {WindowTitle} from './windowTitle.js';
 import {StartupDesktop} from './startupDesktop.js';
+import {StartupCommand} from './startupCommand.js';
 
 // settings key that switches a tweak on/off (null = always on) → class
 const TWEAKS = [
@@ -31,6 +32,7 @@ const TWEAKS = [
     {key: 'transparent-top-bar', Tweak: TransparentTopBar},
     {key: 'window-title', Tweak: WindowTitle},
     {key: 'startup-desktop', Tweak: StartupDesktop},
+    {key: null, Tweak: StartupCommand},
 ];
 
 export default class PanelTweaksExtension extends Extension {

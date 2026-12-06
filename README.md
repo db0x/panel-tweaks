@@ -103,6 +103,18 @@ monitor.
 Off by default; switch it on under *Anmeldung* in the preferences. It takes
 effect at the next login.
 
+### Login command
+
+Runs a command once after login, e.g. to announce that the system is ready:
+
+```sh
+~/scripts/tts-mp3 -p -v bm_george "System is up and ready!"
+```
+
+It runs when GNOME's startup is complete, not when the screen is unlocked. The
+command is run through `/bin/sh`, so `~` and quotes work as in a terminal. Set
+it under *Anmeldung* in the preferences; empty means no command.
+
 ## Settings
 
 Open the preferences with the Extensions app or:
@@ -134,6 +146,7 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `opacity-easing` | string | `'ease-out-cubic'` | Curve of the opacity change: `linear`, `ease-in-out-quad`, `ease-out-quad`, `ease-out-cubic`, `ease-out-expo` or `ease-in-out-sine`. |
 | `opacity-rules` | string (JSON) | `'[]'` | Per-app opacity, e.g. `[{"wmClass":"firefox","opacity":0.5},{"title":"Guake!","opacity":0}]` |
 | `startup-desktop` | bool | `false` | Show the desktop instead of the overview after login. |
+| `startup-command` | string | `''` | Command run once after login (not on unlock), through `/bin/sh`. |
 
 The settings can also be changed from the command line:
 
@@ -203,7 +216,7 @@ gnome-extensions install --force panel-tweaks@db0x.de.shell-extension.zip
 
 Each tweak lives in its own module (`overflow.js`, `volumeScroll.js`,
 `workspaceScroll.js`, `transparentTopBar.js`, `windowTitle.js`,
-`startupDesktop.js`) and is
+`startupDesktop.js`, `startupCommand.js`) and is
 created and destroyed by `extension.js` according to the settings.
 
 ### Overflow
@@ -306,6 +319,15 @@ Only the first construction within 30 seconds after the module was loaded
 counts as the login. Switching the tweak on later, re-enabling the extension or
 unlocking the screen never closes an overview you opened yourself. The journal
 shows which path was taken (`[panel-tweaks] startup: …`).
+
+### Login command
+
+`startupCommand.js` uses the same rule: only the first construction within 30
+seconds after the module was loaded counts as the login. The module is loaded
+once per shell process, so unlocking the screen, which sets the tweaks up
+again, never runs the command a second time. If the startup is still running,
+the command waits for `startup-complete`; otherwise it runs right away. It is
+started with `Util.spawn(['/bin/sh', '-c', command])`.
 
 ## Development
 

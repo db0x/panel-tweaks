@@ -81,6 +81,15 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
         });
         settings.bind('startup-desktop', startupDesktop, 'active', Gio.SettingsBindFlags.DEFAULT);
         sessionGroup.add(startupDesktop);
+
+        const startupCommand = new Adw.EntryRow({
+            title: 'Befehl nach der Anmeldung (nicht beim Entsperren)',
+            show_apply_button: true,
+        });
+        startupCommand.text = settings.get_string('startup-command');
+        startupCommand.connect('apply', () =>
+            settings.set_string('startup-command', startupCommand.text.trim()));
+        sessionGroup.add(startupCommand);
         page.add(sessionGroup);
 
         window.add(page);

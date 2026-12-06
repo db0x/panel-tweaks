@@ -125,5 +125,10 @@
       <summary>Show the desktop instead of the overview after login</summary>
       <description>GNOME opens the overview after login. With this tweak the session starts on the desktop, also when the extensions are enabled only after the startup animation (where Just Perfection's startup status does nothing). Takes effect at the next login.</description>
     </key>
+    <key name="startup-command" type="s">
+      <default>''</default>
+      <summary>Command to run once after login</summary>
+      <description>Run through /bin/sh when the session has started, e.g. to announce that the system is ready. Not run when the screen is unlocked. Empty = no command.</description>
+    </key>
   </schema>
 </schemalist>
