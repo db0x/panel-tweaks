@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Preferences page for the transparent-top-bar tweak: on/off switch, the two
-// global opacities, the transition time and the per-app opacity rules (JSON in the `opacity-rules`
-// key).
+// global opacities, the transition times and curve and the per-app opacity
+// rules (JSON in the `opacity-rules` key).
 
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
@@ -38,14 +38,37 @@ class TransparencyPage extends Adw.PreferencesPage {
         this._opacitySpin(opacityGroup, 'opacity-maximized', 'Maximiertes Fenster',
             'Ein maximiertes Fenster ohne eigene Regel liegt an der Leiste an');
 
-        const transitionRow = new Adw.SpinRow({
-            title: 'Übergangszeit',
-            subtitle: 'Dauer des Wechsels zwischen den Deckkräften in Millisekunden (0 = sofort)',
-            adjustment: new Gtk.Adjustment({lower: 0, upper: 2000, step_increment: 50, page_increment: 250}),
-        });
-        settings.bind('opacity-transition', transitionRow, 'value', Gio.SettingsBindFlags.DEFAULT);
-        opacityGroup.add(transitionRow);
         this.add(opacityGroup);
+
+        const transitionGroup = new Adw.PreferencesGroup({
+            title: 'Übergang',
+            description: 'Zeiten in Millisekunden, 0 = sofort',
+        });
+        settings.bind('transparent-top-bar', transitionGroup, 'sensitive', Gio.SettingsBindFlags.GET);
+        this._durationSpin(transitionGroup, 'opacity-transition', 'Deckender werden',
+            'Z. B. wenn ein Fenster maximiert wird');
+        this._durationSpin(transitionGroup, 'opacity-transition-out', 'Durchsichtiger werden',
+            'Z. B. wenn das maximierte Fenster geschlossen wird');
+
+        const easings = [
+            ['ease-out-cubic', 'Weich auslaufend'],
+            ['ease-out-quad', 'Leicht auslaufend'],
+            ['ease-out-expo', 'Schnell, dann sehr weich'],
+            ['ease-in-out-quad', 'Weich beschleunigen und bremsen'],
+            ['ease-in-out-sine', 'Sanft (Sinus)'],
+            ['linear', 'Gleichmäßig'],
+        ];
+        const easingRow = new Adw.ComboRow({
+            title: 'Verlauf',
+            subtitle: 'Wie sich die Deckkraft während des Übergangs ändert',
+            model: Gtk.StringList.new(easings.map(([, label]) => label)),
+        });
+        easingRow.selected = Math.max(0,
+            easings.findIndex(([id]) => id === settings.get_string('opacity-easing')));
+        easingRow.connect('notify::selected',
+            () => settings.set_string('opacity-easing', easings[easingRow.selected][0]));
+        transitionGroup.add(easingRow);
+        this.add(transitionGroup);
 
         this._group = new Adw.PreferencesGroup({
             title: 'Deckkraft pro Anwendung',
@@ -65,6 +88,17 @@ class TransparencyPage extends Adw.PreferencesPage {
 
         this._rows = [];
         this._rebuild();
+    }
+
+    _durationSpin(group, key, title, subtitle) {
+        const row = new Adw.SpinRow({
+            title,
+            subtitle,
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 2000, step_increment: 50, page_increment: 250}),
+        });
+        this._settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(row);
+        return row;
     }
 
     _opacitySpin(group, key, title, subtitle) {

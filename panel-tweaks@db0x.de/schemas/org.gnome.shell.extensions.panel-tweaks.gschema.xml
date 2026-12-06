@@ -49,8 +49,26 @@
     <key name="opacity-transition" type="i">
       <range min="0" max="2000"/>
       <default>250</default>
-      <summary>Duration of the panel opacity transition in milliseconds</summary>
-      <description>0 switches the opacity instantly.</description>
+      <summary>Duration of the transition to a higher panel opacity in milliseconds</summary>
+      <description>Used when the panel becomes more opaque, e.g. when a window is maximized. 0 switches the opacity instantly.</description>
+    </key>
+    <key name="opacity-transition-out" type="i">
+      <range min="0" max="2000"/>
+      <default>500</default>
+      <summary>Duration of the transition to a lower panel opacity in milliseconds</summary>
+      <description>Used when the panel becomes more transparent, e.g. when a maximized window is closed or unmaximized. 0 switches the opacity instantly.</description>
+    </key>
+    <key name="opacity-easing" type="s">
+      <choices>
+        <choice value="linear"/>
+        <choice value="ease-in-out-quad"/>
+        <choice value="ease-out-quad"/>
+        <choice value="ease-out-cubic"/>
+        <choice value="ease-out-expo"/>
+        <choice value="ease-in-out-sine"/>
+      </choices>
+      <default>'ease-out-cubic'</default>
+      <summary>Easing curve of the panel opacity transition</summary>
     </key>
     <key name="opacity-rules" type="s">
       <default>'[]'</default>

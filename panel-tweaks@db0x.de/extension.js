@@ -5,7 +5,15 @@
 //
 // Each tweak lives in its own module and can be switched on and off in the
 // preferences.
+//
+// metadata.json lists the unlock-dialog session mode. GNOME sorts the
+// extensions it loads at login by the number of session modes they list, so
+// this puts Panel Tweaks ahead of the user-mode-only ones and enables it while
+// the startup animation is still being prepared – which "start on desktop"
+// needs. The tweaks themselves are only wanted in the user session: they are
+// all taken down while the screen is locked and set up again on unlock.
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Overflow} from './overflow.js';
@@ -33,11 +41,16 @@ export default class PanelTweaksExtension extends Extension {
         for (const t of TWEAKS) {
             if (t.key)
                 this._settings.connectObject(`changed::${t.key}`, () => this._sync(t), this);
-            this._sync(t);
         }
+        Main.sessionMode.connectObject('updated', () => this._syncAll(), this);
+        this._syncAll();
     }
 
+    // Not called when the screen gets locked: unlock-dialog is in
+    // session-modes (see the top of this file). _syncAll() takes the tweaks
+    // down then instead.
     disable() {
+        Main.sessionMode.disconnectObject(this);
         this._settings.disconnectObject(this);
         for (const tweak of this._active.values())
             tweak.destroy();
@@ -45,8 +58,14 @@ export default class PanelTweaksExtension extends Extension {
         this._settings = null;
     }
 
+    _syncAll() {
+        for (const t of TWEAKS)
+            this._sync(t);
+    }
+
     _sync(t) {
-        const want = !t.key || this._settings.get_boolean(t.key);
+        const want = !Main.sessionMode.isLocked &&
+            (!t.key || this._settings.get_boolean(t.key));
         const tweak = this._active.get(t);
 
         if (want && !tweak) {

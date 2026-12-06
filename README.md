@@ -54,6 +54,11 @@ are configurable: the opacity of the free bar (default 0 %) and the opacity
 while a maximized window touches it (default 100 %). In the overview and on the
 lock screen the bar always stays transparent.
 
+The change fades with a selectable curve (default: smooth ease-out). Becoming
+more opaque and becoming more transparent have separate durations (default
+250 ms and 500 ms), so the bar can react quickly to a maximized window and then
+fade out slowly.
+
 Per-app rules override the opacity for maximized windows: a rule matches a window by its title or
 its WM class and sets an opacity from 0 (transparent) to 1 (opaque). If several
 matching windows touch the bar, the highest opacity wins. On Wayland,
@@ -87,8 +92,13 @@ overview. With this tweak the session starts on the desktop instead.
 This also helps if Just Perfection's *startup status* is set to *Desktop* and
 the overview shows up anyway: with many extensions installed, GNOME often
 enables them only after the startup animation, and then Just Perfection does
-nothing (see [How it works](#start-on-the-desktop-1)). In that case Panel
-Tweaks can't prevent the overview either, but it closes it again right away.
+nothing (see [How it works](#start-on-the-desktop-1)). Panel Tweaks gets itself
+loaded before the other extensions, so the session goes straight to the
+desktop with GNOME's short zoom-in, without the overview or its dash showing
+up first. The zoom-in waits until the other extensions are enabled, so it runs
+smoothly, the top bar then slides in from the top (at the same time as the
+dock of dash2dock), and the pointer starts in the centre of the primary
+monitor.
 
 Off by default; switch it on under *Anmeldung* in the preferences. It takes
 effect at the next login.
@@ -119,7 +129,9 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `title-rules` | string (JSON) | `'[]'` | Per-window overrides, e.g. `[{"title":"Guake!","icon":"utilities-terminal","name":"Terminal"}]` |
 | `opacity-free` | int (0–100) | `0` | Panel opacity in percent while no maximized window touches it. |
 | `opacity-maximized` | int (0–100) | `100` | Panel opacity in percent while a maximized window without a rule touches it. |
-| `opacity-transition` | int (0–2000) | `250` | Duration of the opacity change in milliseconds; 0 = instant. |
+| `opacity-transition` | int (0–2000) | `250` | Duration of a change to a higher opacity in milliseconds; 0 = instant. |
+| `opacity-transition-out` | int (0–2000) | `500` | Duration of a change to a lower opacity in milliseconds; 0 = instant. |
+| `opacity-easing` | string | `'ease-out-cubic'` | Curve of the opacity change: `linear`, `ease-in-out-quad`, `ease-out-quad`, `ease-out-cubic`, `ease-out-expo` or `ease-in-out-sine`. |
 | `opacity-rules` | string (JSON) | `'[]'` | Per-app opacity, e.g. `[{"wmClass":"firefox","opacity":0.5},{"title":"Guake!","opacity":0}]` |
 | `startup-desktop` | bool | `false` | Show the desktop instead of the overview after login. |
 
@@ -231,12 +243,19 @@ index is compared before and after the call; if it changed,
 The tweak watches the overview, the session mode and the allocation and
 visibility of every window actor. On each change it looks for maximized windows
 on the active workspace and the primary monitor whose top edge is within 5
-logical pixels of the bottom of the panel. It then sets the panel's inline
-background colour: black with the `opacity-free` opacity if there is no such
-window, otherwise black with the highest opacity of their rules, falling back
-to `opacity-maximized` for windows without a rule. The inline style also sets
-`transition-duration` to `opacity-transition`, so St fades between the
-opacities. On disable, the inline style is removed again.
+logical pixels of the bottom of the panel. The target opacity is
+`opacity-free` if there is no such window, otherwise the highest opacity of
+their rules, falling back to `opacity-maximized` for windows without a rule.
+
+The panel itself stays transparent (stylesheet class `transparent-top-bar`).
+The black is a separate `St.Widget` inserted below the panel's three boxes, and
+its `opacity` is eased with Clutter (`opacity-easing`; duration
+`opacity-transition` when rising, `opacity-transition-out` when falling). A new
+ease starts only when the target changes, so the many allocation signals
+during a window drag do not restart it. `Panel.vfunc_allocate()` only
+allocates the three boxes, so the tweak shadows `Main.panel.set_allocation()`,
+which the vfunc calls first, and allocates the background to the full panel
+size there. On disable, the shadow is removed and the background destroyed.
 
 ### Window title
 
@@ -251,12 +270,18 @@ GNOME chooses the startup animation in
 `LayoutManager._prepareStartupAnimation()` by reading
 `Main.sessionMode.hasOverview`. That method runs from a low-priority idle
 callback as soon as the background is loaded. Extensions are loaded
-asynchronously: first the metadata of *every installed* extension, one `await`
-after another, and only then are the enabled ones enabled. With many
-extensions installed, the startup animation, overview included, is usually
-over before the first extension is enabled. Just Perfection only changes
-`hasOverview` while `Main.layoutManager._startingUp` is set, so then it does
-nothing.
+asynchronously, one `await` after another (import, then enable), in the order
+the extension directories are listed in. With many extensions installed, the
+startup animation, overview included, is often over before a given extension
+is enabled. Just Perfection only changes `hasOverview` while
+`Main.layoutManager._startingUp` is set, so then it does nothing.
+
+Before loading, GNOME sorts the extensions by the number of session modes in
+their metadata, most first. Panel Tweaks lists `user` and `unlock-dialog`, so
+it is loaded ahead of every extension that lists only `user` (the default) and
+is enabled while the startup is still being prepared. Because of that, GNOME
+keeps it enabled on the lock screen; the extension takes all its tweaks down
+while `Main.sessionMode.isLocked` is set and sets them up again on unlock.
 
 The tweak handles every point at which it can be enabled:
 
@@ -266,8 +291,14 @@ The tweak handles every point at which it can be enabled:
   back to `HIDDEN` (they start at `WINDOW_PICKER`) and runs the zoom-in
   animation GNOME uses without an overview. On `startup-complete` the shadow
   method is removed.
-- **Overview startup animation running:** the overview is hidden at
-  `startup-complete`.
+  Before the animation it waits (with the UI hidden and GNOME's input-blocking
+  cover pane up) until every enabled extension is active and
+  `St.ThemeContext` has not changed for 300 ms, at most 5 s. Otherwise the
+  animation competes with the other extensions being imported and enabled on
+  the main loop and stutters. While starting up, the pointer is warped to the
+  centre of the primary monitor.
+- **Overview startup animation running:** the overview is hidden right away;
+  `Overview.runStartupAnimation()` handles being hidden meanwhile.
 - **Startup already complete, overview shown:** the overview is hidden right
   away.
 

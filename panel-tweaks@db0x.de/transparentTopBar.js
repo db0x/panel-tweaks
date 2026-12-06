@@ -3,8 +3,15 @@
 // Transparent top bar: the panel background is black with the opacity of
 // `opacity-free` (default 0 %, transparent) unless a maximized window on the
 // primary monitor touches it. Then it uses `opacity-maximized` (default
-// 100 %, opaque), which can be overridden per app. Changes fade over
-// `opacity-transition` milliseconds.
+// 100 %, opaque), which can be overridden per app.
+//
+// The panel itself stays transparent (stylesheet); the black is a separate
+// background actor below the panel boxes whose opacity is eased with the
+// `opacity-easing` curve: over `opacity-transition` milliseconds when it
+// rises, over `opacity-transition-out` when it falls. Panel.vfunc_allocate()
+// only allocates the three boxes, so the background is allocated from a
+// shadow of Main.panel.set_allocation(), which the vfunc calls first (the
+// same trick as in overflow.js).
 //
 // Based on "Transparent Top Bar" by Hai Zhang (zhanghai)
 // (https://github.com/zhanghai/gnome-shell-extension-transparent-top-bar,
@@ -18,16 +25,35 @@
 // native (XDG-shell) clients such as Electron apps, so title matching may be
 // required instead.
 
+import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+const EASING_MODES = {
+    'linear': Clutter.AnimationMode.LINEAR,
+    'ease-in-out-quad': Clutter.AnimationMode.EASE_IN_OUT_QUAD,
+    'ease-out-quad': Clutter.AnimationMode.EASE_OUT_QUAD,
+    'ease-out-cubic': Clutter.AnimationMode.EASE_OUT_CUBIC,
+    'ease-out-expo': Clutter.AnimationMode.EASE_OUT_EXPO,
+    'ease-in-out-sine': Clutter.AnimationMode.EASE_IN_OUT_SINE,
+};
 
 export class TransparentTopBar {
     constructor(settings) {
         this._settings = settings;
         this._windowSignalIds = new Map();
         this._opacityRules = [];
-        this._style = null;
+        this._target = null;
+
+        this._background = new St.Widget({
+            name: 'panelTweaksBackground',
+            style: 'background-color: black;',
+            opacity: 0,
+            reactive: false,
+        });
+        Main.panel.insert_child_at_index(this._background, 0);
+        this._patchSetAllocation();
 
         this._loadOpacityRules();
         this._settings.connectObject(
@@ -37,7 +63,6 @@ export class TransparentTopBar {
             },
             'changed::opacity-free', () => this._updateTransparent(),
             'changed::opacity-maximized', () => this._updateTransparent(),
-            'changed::opacity-transition', () => this._updateTransparent(),
             this);
 
         const update = this._updateTransparent.bind(this);
@@ -46,15 +71,6 @@ export class TransparentTopBar {
             'hiding', update,
             this);
         Main.sessionMode.connectObject('updated', update, this);
-
-        // Overview._hideDone() ends every overview with `Main.panel.style =
-        // null`, after the 'hidden' signal: that would leave the panel
-        // transparent over a maximized window. Put our style back whenever
-        // someone else replaces it.
-        Main.panel.connectObject('notify::style', () => {
-            if (this._style !== null && Main.panel.style !== this._style)
-                Main.panel.set_style(this._style);
-        }, this);
 
         for (const metaWindowActor of global.get_window_actors())
             this._onWindowActorAdded(metaWindowActor.get_parent(), metaWindowActor);
@@ -65,6 +81,7 @@ export class TransparentTopBar {
             this);
 
         Main.panel.add_style_class_name('transparent-top-bar');
+        Main.panel.queue_relayout();
         this._updateTransparent();
     }
 
@@ -78,14 +95,39 @@ export class TransparentTopBar {
         global.window_group.disconnectObject(this);
         Main.sessionMode.disconnectObject(this);
         Main.overview.disconnectObject(this);
-        Main.panel.disconnectObject(this);
-        this._style = null;
         this._settings.disconnectObject(this);
         this._settings = null;
         this._opacityRules = [];
 
+        this._unpatchSetAllocation();
+        this._background.destroy();
+        this._background = null;
         Main.panel.remove_style_class_name('transparent-top-bar');
-        Main.panel.set_style(null);
+    }
+
+    _patchSetAllocation() {
+        const panel = Main.panel;
+        const hadOwn = Object.prototype.hasOwnProperty.call(panel, 'set_allocation');
+        const prev = panel.set_allocation;     // own patch of someone else, or the prototype method
+        const background = this._background;
+        const wrapper = box => {
+            prev.call(panel, box);
+            background.allocate(
+                Clutter.ActorBox.new(0, 0, box.get_width(), box.get_height()));
+        };
+        this._allocPatch = {hadOwn, prev, wrapper};
+        panel.set_allocation = wrapper;
+    }
+
+    _unpatchSetAllocation() {
+        const p = this._allocPatch;
+        if (Main.panel.set_allocation === p.wrapper) {
+            if (p.hadOwn)
+                Main.panel.set_allocation = p.prev;
+            else
+                delete Main.panel.set_allocation;
+        }
+        this._allocPatch = null;
     }
 
     _loadOpacityRules() {
@@ -159,10 +201,27 @@ export class TransparentTopBar {
     }
 
     _setOpacity(opacity) {
-        // St animates background-color changes for transition-duration.
-        const duration = this._settings.get_int('opacity-transition');
-        this._style = `background-color: rgba(0, 0, 0, ${opacity}); transition-duration: ${duration}ms;`;
-        Main.panel.set_style(this._style);
+        // _updateTransparent() runs on every allocation change of every
+        // window, e.g. on each frame of a drag: restarting the ease with the
+        // same target would never let it finish.
+        const target = Math.round(Math.min(Math.max(opacity, 0), 1) * 255);
+        if (target === this._target)
+            return;
+
+        const rising = this._target === null || target > this._target;
+        this._target = target;
+        const key = rising ? 'opacity-transition' : 'opacity-transition-out';
+        const mode = EASING_MODES[this._settings.get_string('opacity-easing')] ??
+            Clutter.AnimationMode.EASE_OUT_CUBIC;
+
+        // Main's ease() wrapper starts from the current opacity, replaces a
+        // running transition and jumps to the end while the panel is unmapped.
+        this._background.remove_all_transitions();
+        this._background.ease({
+            opacity: target,
+            duration: this._settings.get_int(key),
+            mode,
+        });
     }
 
     _isMaximized(metaWindow) {
