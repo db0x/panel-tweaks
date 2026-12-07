@@ -70,6 +70,37 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
             settings.set_string('workspace-scroll-command', scrollCommand.text.trim()));
         settings.bind('workspace-scroll', scrollCommand, 'sensitive', Gio.SettingsBindFlags.GET);
         scrollGroup.add(scrollCommand);
+
+        const staticBackground = new Adw.SwitchRow({
+            title: 'Hintergrund beim Wechsel stehen lassen',
+            subtitle: 'Beim Wechsel der Arbeitsfläche gleiten nur die Fenster, das Hintergrundbild bleibt stehen. Gilt für jeden Wechsel, auch per Tastatur und Geste',
+        });
+        settings.bind('static-workspace-background', staticBackground, 'active', Gio.SettingsBindFlags.DEFAULT);
+        scrollGroup.add(staticBackground);
+
+        const effects = [
+            ['none', 'Keiner'],
+            ['dim', 'Abdunkeln'],
+            ['blur', 'Weichzeichnen'],
+        ];
+        const effectRow = new Adw.ComboRow({
+            title: 'Effekt auf dem Hintergrund während des Wechsels',
+            model: Gtk.StringList.new(effects.map(([, label]) => label)),
+        });
+        const syncEffectRow = () => {
+            const index = effects.findIndex(([value]) =>
+                value === settings.get_string('static-workspace-background-effect'));
+            effectRow.selected = Math.max(0, index);
+        };
+        syncEffectRow();
+        settings.connect('changed::static-workspace-background-effect', syncEffectRow);
+        effectRow.connect('notify::selected', () => {
+            const [value] = effects[effectRow.selected];
+            if (settings.get_string('static-workspace-background-effect') !== value)
+                settings.set_string('static-workspace-background-effect', value);
+        });
+        settings.bind('static-workspace-background', effectRow, 'sensitive', Gio.SettingsBindFlags.GET);
+        scrollGroup.add(effectRow);
         page.add(scrollGroup);
 
         const sessionGroup = new Adw.PreferencesGroup({

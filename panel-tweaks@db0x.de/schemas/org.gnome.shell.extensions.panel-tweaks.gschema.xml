@@ -30,6 +30,21 @@
       <summary>Command to run when scrolling switches the workspace</summary>
       <description>Run each time scrolling on the top bar actually changes the workspace, e.g. "logitune haptic 2" for haptic feedback. Empty = no command.</description>
     </key>
+    <key name="static-workspace-background" type="b">
+      <default>true</default>
+      <summary>Keep the background still when switching workspaces</summary>
+      <description>Only the windows slide when switching workspaces, the background stays where it is. Applies to every workspace switch: scrolling, keyboard shortcuts and touchpad gestures.</description>
+    </key>
+    <key name="static-workspace-background-effect" type="s">
+      <choices>
+        <choice value="none"/>
+        <choice value="dim"/>
+        <choice value="blur"/>
+      </choices>
+      <default>'blur'</default>
+      <summary>Effect on the still background while switching workspaces</summary>
+      <description>"none", "dim" (darken) or "blur". Only used with static-workspace-background. The effect fades in and out with the switch animation.</description>
+    </key>
     <key name="transparent-top-bar" type="b">
       <default>true</default>
       <summary>Make the top bar transparent</summary>

@@ -19,6 +19,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {Overflow} from './overflow.js';
 import {VolumeScroll} from './volumeScroll.js';
 import {WorkspaceScroll} from './workspaceScroll.js';
+import {StaticWorkspaceBackground} from './staticWorkspaceBackground.js';
 import {TransparentTopBar} from './transparentTopBar.js';
 import {WindowTitle} from './windowTitle.js';
 import {StartupDesktop} from './startupDesktop.js';
@@ -29,6 +30,7 @@ const TWEAKS = [
     {key: null, Tweak: Overflow},
     {key: 'volume-scroll', Tweak: VolumeScroll},
     {key: 'workspace-scroll', Tweak: WorkspaceScroll},
+    {key: 'static-workspace-background', Tweak: StaticWorkspaceBackground},
     {key: 'transparent-top-bar', Tweak: TransparentTopBar},
     {key: 'window-title', Tweak: WindowTitle},
     {key: 'startup-desktop', Tweak: StartupDesktop},

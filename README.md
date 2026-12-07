@@ -46,6 +46,18 @@ not at the first or last workspace. With a Logitech MX Master 4, for example,
 
 Can be switched off in the preferences.
 
+### Static workspace background
+
+When switching workspaces only the windows slide, the background image stays
+where it is. This applies to every workspace switch – scrolling, keyboard
+shortcuts and touchpad gestures – not only to scrolling on the top bar.
+
+While the windows slide, the background can be blurred (default) or dimmed
+for a moment; the effect fades in and out with the animation and also follows
+a touchpad swipe.
+
+Can be switched off in the preferences.
+
 ### Transparent top bar
 
 The top bar is transparent as long as no maximized window on the primary
@@ -250,6 +262,22 @@ themselves stop the event before it reaches the panel. The active workspace
 index is compared before and after the call; if it changed,
 `workspace-scroll-command` is started with `Util.spawnCommandLine()`. Based on the idea of
 [Panel Workspace Scroll](https://github.com/PolyMeilex/gnome-shell-extension-panel-workspace-scroll).
+
+### Static workspace background
+
+For the switch animation `WorkspaceAnimationController._prepareWorkspaceSwitch()`
+builds a `MonitorGroup` per monitor with one `WorkspaceGroup` per workspace,
+each carrying its own copy of the background, and slides them as a whole. The
+tweak wraps that method: afterwards it adds a `Meta.BackgroundGroup` with its
+own `BackgroundManager` as the bottom child of each `MonitorGroup`, below the
+sliding workspaces, and sets the background actors of the workspace groups to
+opacity 0. Desktop windows (desktop icons) still slide with their workspace.
+
+The transition effect is a `Shell.BlurEffect` (plus a slight zoom that keeps
+the transparent blur fringe off-screen) or a `Clutter.BrightnessContrastEffect`
+on that fixed background. Its strength follows the `MonitorGroup`'s `progress`:
+smoothstep over the first and last quarter of the way between two workspaces,
+full in between, zero on a workspace.
 
 ### Transparent top bar
 

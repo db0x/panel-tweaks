@@ -104,8 +104,16 @@ build() {
 install_ext() {
     # 'gnome-extensions install --force' empties the old extension directory.
     # If that is a symlink to a development checkout, it deletes the sources.
+    # The linked checkout already serves the current files, so only its
+    # schemas need compiling.
     if [[ -L "$INSTALL_DIR" ]]; then
-        die "$INSTALL_DIR is a symlink to $(readlink -f -- "$INSTALL_DIR") – refusing to install over it, as that would delete its contents. Remove the link first (rm -- '$INSTALL_DIR') or keep using the linked checkout."
+        local target
+        target="$(readlink -f -- "$INSTALL_DIR")"
+        info "$INSTALL_DIR is a symlink to $target – not installing over it, only compiling its schemas"
+        if [[ -d "$target/schemas" ]] && have glib-compile-schemas; then
+            glib-compile-schemas "$target/schemas"
+        fi
+        return
     fi
 
     info "Installing to $INSTALL_DIR"
