@@ -74,10 +74,17 @@ function pinBackground(monitorGroup, effect) {
         addTransitionEffect(monitorGroup, background, effect);
 
     for (const group of monitorGroup._workspaceGroups ?? []) {
-        const actor = group._bgManager?.backgroundActor;
+        const actor = workspaceBgManager(group)?.backgroundActor;
         if (actor)
             actor.opacity = 0;
     }
+}
+
+// Up to GNOME 49 each WorkspaceGroup owns its BackgroundManager; since GNOME
+// 50 it lives in a WorkspaceBackground child (`_background`), which also
+// holds the desktop window clones.
+function workspaceBgManager(group) {
+    return group._bgManager ?? group._background?._bgManager ?? null;
 }
 
 function addTransitionEffect(monitorGroup, background, effect) {
