@@ -46,6 +46,29 @@ not at the first or last workspace. With a Logitech MX Master 4, for example,
 
 Can be switched off in the preferences.
 
+### Keyboard flags
+
+The keyboard layout switcher in the top bar shows the flag of the layout's
+country (🇩🇪, 🇺🇦, …) instead of its short name (`de`, `uk`, …), in the bar and
+in its menu. Layouts that don't belong to a country (e.g. Esperanto) and input
+methods such as IBus keep their short name. If two sources share a layout, the
+number GNOME appends stays (🇩🇪₁, 🇩🇪₂).
+
+Needs a colour emoji font (e.g. Noto Color Emoji). Can be switched off in the
+preferences.
+
+### Hidden and sorted items
+
+Hides single icons in the top bar – e.g. the tray icon of an app such as the
+TUXEDO Control Center – while the app behind it keeps running. The *Symbole*
+page of the preferences lists every item that has been in the top bar so far,
+also those that are not shown right now, each with a switch.
+
+The same page sets the order of the items within the right, centre and left
+part of the bar. Apps often add their tray icon later and at a position of
+their own; the order is restored each time. Items whose order was never set
+keep their place.
+
 ### Static workspace background
 
 When switching workspaces only the windows slide, the background image stays
@@ -142,6 +165,10 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `volume-scroll` | bool | `true` | Change the volume by scrolling anywhere on the system menu. |
 | `workspace-scroll` | bool | `true` | Switch workspaces by scrolling on the top bar. |
 | `workspace-scroll-command` | string | `''` | Command run when scrolling actually switches the workspace, e.g. `logitune haptic 2`. |
+| `keyboard-flags` | bool | `true` | Show the keyboard layout as a flag emoji instead of its short name. |
+| `hidden-panel-items` | string list | `[]` | Keys of top bar items to hide, as listed in `panel-items-known`. |
+| `panel-items-order` | string list | `[]` | Keys of top bar items in the wanted order (within each part of the bar). |
+| `panel-items-known` | string (JSON) | `'[]'` | Written by the extension: every item seen in the top bar. |
 | `transparent-top-bar` | bool | `true` | Make the top bar transparent unless a maximized window touches it. |
 | `window-title` | bool | `true` | Show the focused window in the top bar. |
 | `title-show-icon` / `title-show-app` / `title-show-title` | bool | `true` | Which items to show. |
@@ -262,6 +289,33 @@ themselves stop the event before it reaches the panel. The active workspace
 index is compared before and after the call; if it changed,
 `workspace-scroll-command` is started with `Util.spawnCommandLine()`. Based on the idea of
 [Panel Workspace Scroll](https://github.com/PolyMeilex/gnome-shell-extension-panel-workspace-scroll).
+
+### Keyboard flags
+
+GNOME's `InputSourceIndicator` keeps one label per input source and rebuilds
+them on every `sources-changed` of the `InputSourceManager`. The tweak connects
+to the manager after the indicator, so it runs right after each rebuild and
+only replaces the texts of the labels and menu items. The flag is built from
+the xkb layout id (`de+nodeadkeys` → `de`), which is a country code for almost
+all layouts, as two regional indicator symbols. When switched off, the short
+names are put back.
+
+### Hidden items
+
+The tweak watches the three panel boxes for new children and looks up the
+`PanelMenu.Button` of each one in `Main.panel.statusArea`. Tray icons of the
+AppIndicator extension are registered under a role that contains the app's
+D-Bus name, which changes with every start; for those the key is built from the
+executable (`/proc/<pid>/exe` of the bus name's owner) and the item id instead.
+Every key is recorded in `panel-items-known` for the preferences. The container
+of a hidden item is hidden and hidden again whenever something shows it; tray
+icons stay hidden until their key is known.
+
+For sorting, each time a box gets a new child (and when `panel-items-order`
+changes) the items of the box that are in the order list are moved into the
+slots these items occupy, in the wanted order, with `set_child_at_index()` –
+once per main loop iteration, from an idle callback. Box and position of each
+item are recorded in `panel-items-known` afterwards.
 
 ### Static workspace background
 

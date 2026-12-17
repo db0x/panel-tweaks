@@ -22,6 +22,8 @@ import {WorkspaceScroll} from './workspaceScroll.js';
 import {StaticWorkspaceBackground} from './staticWorkspaceBackground.js';
 import {TransparentTopBar} from './transparentTopBar.js';
 import {WindowTitle} from './windowTitle.js';
+import {KeyboardFlags} from './keyboardFlags.js';
+import {HiddenItems} from './hiddenItems.js';
 import {StartupDesktop} from './startupDesktop.js';
 import {StartupCommand} from './startupCommand.js';
 
@@ -33,6 +35,8 @@ const TWEAKS = [
     {key: 'static-workspace-background', Tweak: StaticWorkspaceBackground},
     {key: 'transparent-top-bar', Tweak: TransparentTopBar},
     {key: 'window-title', Tweak: WindowTitle},
+    {key: 'keyboard-flags', Tweak: KeyboardFlags},
+    {key: null, Tweak: HiddenItems},
     {key: 'startup-desktop', Tweak: StartupDesktop},
     {key: null, Tweak: StartupCommand},
 ];

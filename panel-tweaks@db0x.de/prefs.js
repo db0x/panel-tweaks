@@ -7,6 +7,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 
 import {TransparencyPage} from './transparencyPrefs.js';
 import {WindowTitlePage} from './windowTitlePrefs.js';
+import {HiddenItemsPage} from './hiddenItemsPrefs.js';
 
 const MODES = ['shift', 'left'];
 
@@ -49,6 +50,12 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
         });
         settings.bind('volume-scroll', volumeScroll, 'active', Gio.SettingsBindFlags.DEFAULT);
         menuGroup.add(volumeScroll);
+        const keyboardFlags = new Adw.SwitchRow({
+            title: 'Tastaturbelegung als Flagge',
+            subtitle: 'Statt des Kürzels (de, uk, …) zeigt die Leiste die Flagge des Landes',
+        });
+        settings.bind('keyboard-flags', keyboardFlags, 'active', Gio.SettingsBindFlags.DEFAULT);
+        menuGroup.add(keyboardFlags);
         page.add(menuGroup);
 
         const scrollGroup = new Adw.PreferencesGroup({
@@ -126,5 +133,6 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
         window.add(page);
         window.add(new TransparencyPage(settings));
         window.add(new WindowTitlePage(settings));
+        window.add(new HiddenItemsPage(settings));
     }
 }
