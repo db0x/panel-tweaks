@@ -77,6 +77,15 @@ displays of phones and some notebooks. The radius is adjustable (default
 
 Off by default; switch it on under *Bildschirm* in the preferences.
 
+### Window corners
+
+Apps draw square corners as soon as their window is maximized or dragged to a
+side of the screen. With this tweak those windows keep rounded corners
+(radius adjustable, default 12 px). Normal windows keep the corners the app
+draws itself; fullscreen windows are left alone.
+
+Off by default; switch it on under *Bildschirm* in the preferences.
+
 ### Static workspace background
 
 When switching workspaces only the windows slide, the background image stays
@@ -179,6 +188,8 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `panel-items-known` | string (JSON) | `'[]'` | Written by the extension: every item seen in the top bar. |
 | `screen-corners` | bool | `false` | Rounded black corners on every monitor. |
 | `screen-corners-radius` | int (2–64) | `12` | Radius of the screen corners in pixels. |
+| `window-corners` | bool | `false` | Keep maximized and tiled windows rounded. |
+| `window-corners-radius` | int (2–32) | `12` | Corner radius of those windows in pixels. |
 | `transparent-top-bar` | bool | `true` | Make the top bar transparent unless a maximized window touches it. |
 | `window-title` | bool | `true` | Show the focused window in the top bar. |
 | `title-show-icon` / `title-show-app` / `title-show-title` | bool | `true` | Which items to show. |
@@ -334,6 +345,17 @@ Each corner is a small `St.DrawingArea` added with
 and the top bar but not menus or OSDs. Cairo fills the square minus a quarter
 circle; the same shape is mirrored into the four corners. The corners are
 rebuilt on `monitors-changed` and when the radius changes.
+
+### Window corners
+
+The corners belong to the app (client-side decorations), so the shell cuts
+them instead: while a window is maximized or tiled (and not fullscreen), a
+`Shell.GLSLEffect` on its `MetaWindowActor` makes everything outside a rounded
+rectangle transparent. The rectangle is the window's frame rect relative to
+its buffer rect, so invisible borders are taken into account. It is updated on
+`size-changed`, `position-changed` and changes of the maximized and
+fullscreen state. Being an offscreen effect, it costs one extra copy of the
+window per frame.
 
 ### Static workspace background
 

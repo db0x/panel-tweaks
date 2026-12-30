@@ -60,6 +60,16 @@
       <default>12</default>
       <summary>Radius of the rounded screen corners in pixels</summary>
     </key>
+    <key name="window-corners" type="b">
+      <default>false</default>
+      <summary>Keep windows rounded when maximized or tiled</summary>
+      <description>Apps draw square corners when their window is maximized or tiled to a side. This cuts the corners round instead. Not applied to fullscreen windows.</description>
+    </key>
+    <key name="window-corners-radius" type="i">
+      <range min="2" max="32"/>
+      <default>12</default>
+      <summary>Corner radius of maximized and tiled windows in pixels</summary>
+    </key>
     <key name="static-workspace-background" type="b">
       <default>true</default>
       <summary>Keep the background still when switching workspaces</summary>

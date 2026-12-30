@@ -25,6 +25,7 @@ import {WindowTitle} from './windowTitle.js';
 import {KeyboardFlags} from './keyboardFlags.js';
 import {HiddenItems} from './hiddenItems.js';
 import {ScreenCorners} from './screenCorners.js';
+import {WindowCorners} from './windowCorners.js';
 import {StartupDesktop} from './startupDesktop.js';
 import {StartupCommand} from './startupCommand.js';
 
@@ -39,6 +40,7 @@ const TWEAKS = [
     {key: 'keyboard-flags', Tweak: KeyboardFlags},
     {key: null, Tweak: HiddenItems},
     {key: 'screen-corners', Tweak: ScreenCorners},
+    {key: 'window-corners', Tweak: WindowCorners},
     {key: 'startup-desktop', Tweak: StartupDesktop},
     {key: null, Tweak: StartupCommand},
 ];

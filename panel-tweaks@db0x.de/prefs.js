@@ -128,6 +128,22 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
         settings.bind('screen-corners-radius', cornerRadius, 'value', Gio.SettingsBindFlags.DEFAULT);
         settings.bind('screen-corners', cornerRadius, 'sensitive', Gio.SettingsBindFlags.GET);
         screenGroup.add(cornerRadius);
+
+        const windowCorners = new Adw.SwitchRow({
+            title: 'Fenster bleiben rund',
+            subtitle: 'Maximierte und an den Rand gezogene Fenster behalten ihre runden Ecken (nicht im Vollbild)',
+        });
+        settings.bind('window-corners', windowCorners, 'active', Gio.SettingsBindFlags.DEFAULT);
+        screenGroup.add(windowCorners);
+
+        const windowRadius = new Adw.SpinRow({
+            title: 'Radius der Fensterecken',
+            subtitle: 'Pixel',
+            adjustment: new Gtk.Adjustment({lower: 2, upper: 32, step_increment: 1}),
+        });
+        settings.bind('window-corners-radius', windowRadius, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('window-corners', windowRadius, 'sensitive', Gio.SettingsBindFlags.GET);
+        screenGroup.add(windowRadius);
         page.add(screenGroup);
 
         const sessionGroup = new Adw.PreferencesGroup({
