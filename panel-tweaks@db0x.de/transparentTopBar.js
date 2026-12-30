@@ -24,11 +24,23 @@
 // wmClass when it works, but on Wayland get_wm_class() is unreliable for
 // native (XDG-shell) clients such as Electron apps, so title matching may be
 // required instead.
+//
+// With `top-bar-glass` a GlassPane (panelGlass.js) lies below the black
+// background: what's behind the panel is shown blurred as through frosted
+// glass, tinted by the background at its current opacity. Like the black, the
+// glass is left out in the overview and on the lock screen. With
+// `top-bar-glass-follow-dock` the glass follows the glass settings of
+// dash2dock instead, if it is enabled (dockGlass.js); the free bar then also
+// gets the dock's tint (color and transparent alpha) instead of black with
+// `opacity-free`.
 
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {GlassPane} from './panelGlass.js';
+import {DockGlassLink} from './dockGlass.js';
 
 const EASING_MODES = {
     'linear': Clutter.AnimationMode.LINEAR,
@@ -53,6 +65,8 @@ export class TransparentTopBar {
             reactive: false,
         });
         Main.panel.insert_child_at_index(this._background, 0);
+        this._glass = null;
+        this._glassLink = new DockGlassLink(settings, () => this._syncGlass());
         this._patchSetAllocation();
 
         this._loadOpacityRules();
@@ -63,7 +77,11 @@ export class TransparentTopBar {
             },
             'changed::opacity-free', () => this._updateTransparent(),
             'changed::opacity-maximized', () => this._updateTransparent(),
+            'changed::top-bar-glass', () => this._syncGlass(),
+            'changed::top-bar-glass-blur', () => this._syncGlass(),
+            'changed::top-bar-glass-bevel', () => this._syncGlass(),
             this);
+        this._syncGlass();
 
         const update = this._updateTransparent.bind(this);
         Main.overview.connectObject(
@@ -100,6 +118,10 @@ export class TransparentTopBar {
         this._opacityRules = [];
 
         this._unpatchSetAllocation();
+        this._glassLink.destroy();
+        this._glassLink = null;
+        this._glass?.destroy();
+        this._glass = null;
         this._background.destroy();
         this._background = null;
         Main.panel.remove_style_class_name('transparent-top-bar');
@@ -112,8 +134,9 @@ export class TransparentTopBar {
         const background = this._background;
         const wrapper = box => {
             prev.call(panel, box);
-            background.allocate(
-                Clutter.ActorBox.new(0, 0, box.get_width(), box.get_height()));
+            const childBox = Clutter.ActorBox.new(0, 0, box.get_width(), box.get_height());
+            background.allocate(childBox);
+            this._allocateGlass(childBox);
         };
         this._allocPatch = {hadOwn, prev, wrapper};
         panel.set_allocation = wrapper;
@@ -128,6 +151,56 @@ export class TransparentTopBar {
                 delete Main.panel.set_allocation;
         }
         this._allocPatch = null;
+    }
+
+    _syncGlass() {
+        const want = this._glassLink.glass;
+        if (this._glass)
+            Main.panel.queue_relayout();
+        this._syncTint();
+        if (want && !this._glass) {
+            this._glass = new GlassPane();
+            Main.panel.insert_child_below(this._glass, this._background);
+            this._updateGlassVisibility();
+            Main.panel.queue_relayout();
+        } else if (!want && this._glass) {
+            this._glass.destroy();
+            this._glass = null;
+        }
+    }
+
+    // Color of the background, and the opacity of the free bar.
+    _syncTint() {
+        const tint = this._glassLink.tint;
+        const color = tint?.color ?? 'black';
+        if (this._tintColor !== color) {
+            this._tintColor = color;
+            // Only the color: the opacity is eased on the actor.
+            this._background.set_style(`background-color: ${color};`);
+        }
+        this._freeOpacity = tint ? tint.alpha : null;
+        this._target = null;
+        this._updateTransparent();
+    }
+
+    _allocateGlass(box) {
+        const width = box.get_width();
+        const height = box.get_height();
+        if (!this._glass || width <= 0 || height <= 0)
+            return;
+        this._glass.update(width, height, {
+            blur: this._glassLink.blur,
+            bevel: this._glassLink.bevel,
+        });
+        this._glass.allocate(box);
+    }
+
+    _updateGlassVisibility() {
+        if (this._glass) {
+            const visible = !Main.panel.has_style_pseudo_class('overview') &&
+                Main.sessionMode.hasWindows;
+            this._glass.visible = visible;
+        }
     }
 
     _loadOpacityRules() {
@@ -157,6 +230,7 @@ export class TransparentTopBar {
     }
 
     _updateTransparent() {
+        this._updateGlassVisibility();
         // The overview and the lock screen have their own backgrounds: keep
         // the panel fully transparent there, as in stock GNOME.
         if (Main.panel.has_style_pseudo_class('overview') || !Main.sessionMode.hasWindows) {
@@ -192,7 +266,7 @@ export class TransparentTopBar {
         });
 
         if (nearWindows.length === 0) {
-            this._setOpacity(this._settings.get_int('opacity-free') / 100);
+            this._setOpacity(this._freeOpacity ?? this._settings.get_int('opacity-free') / 100);
             return;
         }
 

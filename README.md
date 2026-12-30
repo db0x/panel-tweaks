@@ -117,6 +117,19 @@ matching windows touch the bar, the highest opacity wins. On Wayland,
 `wmClass` is unreliable for some native clients (e.g. Electron apps); use the
 window title for those.
 
+Optionally the bar becomes a pane of frosted glass: the wallpaper
+behind it is shown blurred, with a slight refraction and sheen and a softly
+lit, rounded lower edge; the top and the sides have no edge (blur and edge
+strength are adjustable). The opacity
+settings then tint the glass. Like the black, the glass is left out in the
+overview. The effect is the same as the glass dock of
+[dash2dock](https://github.com/db0x/dash2dock). If dash2dock is installed and enabled,
+the bar follows its glass settings by default: it has the glass effect exactly
+when the dock has it, with the same blur and edge, and the free bar gets the
+tint of the free dock (its background colour and transparent alpha) instead of
+the *free bar* opacity. This can be switched off to set the
+glass of the bar on its own.
+
 The rules are edited on the *Transparenz* page of the preferences. The tweak
 can be switched off there as well. Based on
 [Transparent Top Bar](https://github.com/zhanghai/gnome-shell-extension-transparent-top-bar) by Hai Zhang.
@@ -199,6 +212,10 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `title-width` | int (10–100) | `80` | Indicator width; 100 = 40 % of the panel width. |
 | `title-ease-time` | int (0–300) | `150` | Fade in/out time in milliseconds. |
 | `title-rules` | string (JSON) | `'[]'` | Per-window overrides, e.g. `[{"title":"Guake!","icon":"utilities-terminal","name":"Terminal"}]` |
+| `top-bar-glass` | bool | `false` | Glass effect for the transparent top bar. |
+| `top-bar-glass-bevel` | int (0–100) | `25` | Strength of the rounded lower edge in percent; 0 = no edge. |
+| `top-bar-glass-follow-dock` | bool | `true` | Use the glass settings and the free tint of dash2dock if it is enabled. |
+| `top-bar-glass-blur` | int (0–80) | `16` | Blur of the glass in pixels. |
 | `opacity-free` | int (0–100) | `0` | Panel opacity in percent while no maximized window touches it. |
 | `opacity-maximized` | int (0–100) | `100` | Panel opacity in percent while a maximized window without a rule touches it. |
 | `opacity-transition` | int (0–2000) | `250` | Duration of a change to a higher opacity in milliseconds; 0 = instant. |
@@ -391,6 +408,15 @@ during a window drag do not restart it. `Panel.vfunc_allocate()` only
 allocates the three boxes, so the tweak shadows `Main.panel.set_allocation()`,
 which the vfunc calls first, and allocates the background to the full panel
 size there. On disable, the shadow is removed and the background destroyed.
+
+The glass effect (`panelGlass.js`, ported from dash2dock, so it looks the
+same as the dock) puts its own wallpaper (a `BackgroundManager` for the
+primary monitor) into a pane below the black background, blurs that pane in
+actor mode and shapes it with a GLSL shader (refraction near the lower edge,
+more vivid colours, sheen from above, the rounded edge of the dock on the
+lower edge only). Unlike the dock it shows no windows: they don't go behind
+the bar, and cloning them only pulled the shadows and the changing top rows
+of windows right below the bar into the glass.
 
 ### Window title
 

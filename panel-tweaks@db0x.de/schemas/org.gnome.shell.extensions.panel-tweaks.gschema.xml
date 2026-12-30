@@ -90,6 +90,27 @@
       <summary>Make the top bar transparent</summary>
       <description>The top bar is transparent unless a maximized window on the primary monitor touches it.</description>
     </key>
+    <key name="top-bar-glass" type="b">
+      <default>false</default>
+      <summary>Glass effect for the transparent top bar</summary>
+      <description>Show the wallpaper behind the top bar as if seen through frosted glass, tinted by the panel background at its current opacity. Only used with transparent-top-bar; not in the overview.</description>
+    </key>
+    <key name="top-bar-glass-bevel" type="i">
+      <range min="0" max="100"/>
+      <default>25</default>
+      <summary>Rounded lower edge of the glass effect</summary>
+      <description>Strength of the light that makes the lower edge of the glass look rounded, in percent. 0 = no edge.</description>
+    </key>
+    <key name="top-bar-glass-follow-dock" type="b">
+      <default>true</default>
+      <summary>Use the glass settings of dash2dock</summary>
+      <description>If dash2dock is installed and enabled, the top bar has the glass effect exactly when the dock has it, with the dock's blur and rounded edge, and the free bar gets the tint of the free dock (background color and transparent alpha) instead of opacity-free. top-bar-glass, top-bar-glass-blur and top-bar-glass-bevel are then not used.</description>
+    </key>
+    <key name="top-bar-glass-blur" type="i">
+      <range min="0" max="80"/>
+      <default>16</default>
+      <summary>Blur of the glass effect in pixels</summary>
+    </key>
     <key name="opacity-free" type="i">
       <range min="0" max="100"/>
       <default>0</default>

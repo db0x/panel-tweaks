@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Preferences page for the transparent-top-bar tweak: on/off switch, the two
-// global opacities, the transition times and curve and the per-app opacity
+// global opacities, the glass effect (own or that of dash2dock), the
+// transition times and curve and the per-app opacity
 // rules (JSON in the `opacity-rules` key).
 
 import Adw from 'gi://Adw';
@@ -9,6 +10,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
+
+import {DockGlassLink} from './dockGlass.js';
 
 export const TransparencyPage = GObject.registerClass(
 class TransparencyPage extends Adw.PreferencesPage {
@@ -27,6 +30,64 @@ class TransparencyPage extends Adw.PreferencesPage {
         settings.bind('transparent-top-bar', enabled, 'active', Gio.SettingsBindFlags.DEFAULT);
         mainGroup.add(enabled);
         this.add(mainGroup);
+
+        const glassGroup = new Adw.PreferencesGroup({
+            title: 'Glas',
+            description: 'Zeigt das Hintergrundbild hinter der Leiste wie durch Milchglas. Die Deckkraft unten tönt das Glas zusätzlich schwarz.',
+        });
+        settings.bind('transparent-top-bar', glassGroup, 'sensitive', Gio.SettingsBindFlags.GET);
+
+        const follow = new Adw.SwitchRow({
+            title: 'Wie das Dock (dash2dock)',
+            subtitle: 'Glaseffekt, Unschärfe, 3D-Kante und Tönung der freien Leiste von dash2dock übernehmen',
+        });
+        settings.bind('top-bar-glass-follow-dock', follow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        glassGroup.add(follow);
+
+        const glass = new Adw.SwitchRow({title: 'Glaseffekt'});
+        settings.bind('top-bar-glass', glass, 'active', Gio.SettingsBindFlags.DEFAULT);
+        glassGroup.add(glass);
+
+        const blur = new Adw.SpinRow({
+            title: 'Unschärfe',
+            subtitle: 'Pixel',
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 80, step_increment: 1, page_increment: 10}),
+        });
+        settings.bind('top-bar-glass-blur', blur, 'value', Gio.SettingsBindFlags.DEFAULT);
+        glassGroup.add(blur);
+
+        const bevel = new Adw.SpinRow({
+            title: '3D-Kante unten',
+            subtitle: 'Prozent, 0 = keine Kante',
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 1, page_increment: 10}),
+        });
+        settings.bind('top-bar-glass-bevel', bevel, 'value', Gio.SettingsBindFlags.DEFAULT);
+        glassGroup.add(bevel);
+        this.add(glassGroup);
+
+        // The own glass settings only count when the dock's are not used.
+        const link = new DockGlassLink(settings, () => syncGlassRows());
+        const syncGlassRows = () => {
+            follow.sensitive = link.dockAvailable;
+            follow.subtitle = link.dockAvailable
+                ? 'Glaseffekt, Unschärfe, 3D-Kante und Tönung der freien Leiste von dash2dock übernehmen'
+                : 'dash2dock ist nicht installiert oder nicht aktiv';
+            glass.sensitive = !link.following;
+            blur.sensitive = !link.following && settings.get_boolean('top-bar-glass');
+            bevel.sensitive = blur.sensitive;
+            const tint = link.tint;
+            glass.subtitle = link.following
+                ? `Vom Dock: ${link.glass ? 'an' : 'aus'}, Unschärfe ${link.blur} px, ` +
+                  `Kante ${Math.round(link.bevel * 100)} %` +
+                  (tint ? `, Tönung ${Math.round(tint.alpha * 100)} % (statt „Freie Leiste“)` : '')
+                : '';
+        };
+        const glassId = settings.connect('changed::top-bar-glass', syncGlassRows);
+        this.connect('destroy', () => {
+            settings.disconnect(glassId);
+            link.destroy();
+        });
+        syncGlassRows();
 
         const opacityGroup = new Adw.PreferencesGroup({
             title: 'Deckkraft',
