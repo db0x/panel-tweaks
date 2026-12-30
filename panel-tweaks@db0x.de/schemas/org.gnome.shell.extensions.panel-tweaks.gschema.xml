@@ -50,6 +50,16 @@
       <summary>Top bar items seen so far</summary>
       <description>Written by the extension: JSON array of {"key", "label", "detail", "box", "position"} for every item that has been in the top bar, so the preferences can offer it for hiding even while it is not shown.</description>
     </key>
+    <key name="screen-corners" type="b">
+      <default>false</default>
+      <summary>Rounded screen corners</summary>
+      <description>Rounds off the corners of every monitor with black, above windows and the top bar. Clicks go through the corners.</description>
+    </key>
+    <key name="screen-corners-radius" type="i">
+      <range min="2" max="64"/>
+      <default>12</default>
+      <summary>Radius of the rounded screen corners in pixels</summary>
+    </key>
     <key name="static-workspace-background" type="b">
       <default>true</default>
       <summary>Keep the background still when switching workspaces</summary>

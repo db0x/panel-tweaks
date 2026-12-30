@@ -110,6 +110,26 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
         scrollGroup.add(effectRow);
         page.add(scrollGroup);
 
+        const screenGroup = new Adw.PreferencesGroup({
+            title: 'Bildschirm',
+        });
+        const screenCorners = new Adw.SwitchRow({
+            title: 'Abgerundete Bildschirmecken',
+            subtitle: 'Schwarze runde Ecken an jedem Monitor, über Fenstern und Leiste. Klicks gehen hindurch',
+        });
+        settings.bind('screen-corners', screenCorners, 'active', Gio.SettingsBindFlags.DEFAULT);
+        screenGroup.add(screenCorners);
+
+        const cornerRadius = new Adw.SpinRow({
+            title: 'Radius',
+            subtitle: 'Pixel',
+            adjustment: new Gtk.Adjustment({lower: 2, upper: 64, step_increment: 1}),
+        });
+        settings.bind('screen-corners-radius', cornerRadius, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('screen-corners', cornerRadius, 'sensitive', Gio.SettingsBindFlags.GET);
+        screenGroup.add(cornerRadius);
+        page.add(screenGroup);
+
         const sessionGroup = new Adw.PreferencesGroup({
             title: 'Anmeldung',
         });

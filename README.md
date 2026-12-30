@@ -69,6 +69,14 @@ part of the bar. Apps often add their tray icon later and at a position of
 their own; the order is restored each time. Items whose order was never set
 keep their place.
 
+### Screen corners
+
+Rounds off the corners of every monitor with black, like the rounded
+displays of phones and some notebooks. The radius is adjustable (default
+12 px). The corners lie above windows and the top bar; clicks go through them.
+
+Off by default; switch it on under *Bildschirm* in the preferences.
+
 ### Static workspace background
 
 When switching workspaces only the windows slide, the background image stays
@@ -169,6 +177,8 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `hidden-panel-items` | string list | `[]` | Keys of top bar items to hide, as listed in `panel-items-known`. |
 | `panel-items-order` | string list | `[]` | Keys of top bar items in the wanted order (within each part of the bar). |
 | `panel-items-known` | string (JSON) | `'[]'` | Written by the extension: every item seen in the top bar. |
+| `screen-corners` | bool | `false` | Rounded black corners on every monitor. |
+| `screen-corners-radius` | int (2–64) | `12` | Radius of the screen corners in pixels. |
 | `transparent-top-bar` | bool | `true` | Make the top bar transparent unless a maximized window touches it. |
 | `window-title` | bool | `true` | Show the focused window in the top bar. |
 | `title-show-icon` / `title-show-app` / `title-show-title` | bool | `true` | Which items to show. |
@@ -316,6 +326,14 @@ changes) the items of the box that are in the order list are moved into the
 slots these items occupy, in the wanted order, with `set_child_at_index()` –
 once per main loop iteration, from an idle callback. Box and position of each
 item are recorded in `panel-items-known` afterwards.
+
+### Screen corners
+
+Each corner is a small `St.DrawingArea` added with
+`Main.layoutManager.addTopChrome()` without input region, so it covers windows
+and the top bar but not menus or OSDs. Cairo fills the square minus a quarter
+circle; the same shape is mirrored into the four corners. The corners are
+rebuilt on `monitors-changed` and when the radius changes.
 
 ### Static workspace background
 
