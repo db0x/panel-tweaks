@@ -84,6 +84,11 @@ side of the screen. With this tweak those windows keep rounded corners
 (radius adjustable, default 12 px). Normal windows keep the corners the app
 draws itself; fullscreen windows are left alone.
 
+Those windows also keep a gap (default 4 px) to the screen edges, the top bar
+and the dock, so they seem to float: the work area GNOME fits them into
+shrinks by the gap, so they really are smaller and nothing is cut off. Two
+windows tiled side by side still meet in the middle.
+
 Off by default; switch it on under *Bildschirm* in the preferences.
 
 ### Static workspace background
@@ -203,6 +208,7 @@ gnome-extensions prefs panel-tweaks@db0x.de
 | `screen-corners-radius` | int (2–64) | `12` | Radius of the screen corners in pixels. |
 | `window-corners` | bool | `false` | Keep maximized and tiled windows rounded. |
 | `window-corners-radius` | int (2–32) | `12` | Corner radius of those windows in pixels. |
+| `window-gap` | int (0–16) | `4` | Gap around maximized and tiled windows in pixels (shrinks the work area); 0 = none. |
 | `transparent-top-bar` | bool | `true` | Make the top bar transparent unless a maximized window touches it. |
 | `window-title` | bool | `true` | Show the focused window in the top bar. |
 | `title-show-icon` / `title-show-app` / `title-show-title` | bool | `true` | Which items to show. |
@@ -373,6 +379,13 @@ its buffer rect, so invisible borders are taken into account. It is updated on
 `size-changed`, `position-changed` and changes of the maximized and
 fullscreen state. Being an offscreen effect, it costs one extra copy of the
 window per frame.
+
+For the gap, `Meta.Workspace.set_builtin_struts()` is wrapped: GNOME passes
+the struts of the top bar, the dock etc. to it, and the wrapper makes each of
+them thicker by the gap and adds a strut of the gap's width on screen edges
+without one. Struts of our own actors would be counted into the next
+computation and grow each time. On disable the original method is put back
+and the struts are computed again.
 
 ### Static workspace background
 

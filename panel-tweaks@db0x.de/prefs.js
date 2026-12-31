@@ -144,6 +144,16 @@ export default class PanelTweaksPrefs extends ExtensionPreferences {
         settings.bind('window-corners-radius', windowRadius, 'value', Gio.SettingsBindFlags.DEFAULT);
         settings.bind('window-corners', windowRadius, 'sensitive', Gio.SettingsBindFlags.GET);
         screenGroup.add(windowRadius);
+
+        const windowGap = new Adw.SpinRow({
+            title: 'Abstand zum Rand',
+            subtitle: 'Pixel. Maximierte und gekachelte Fenster werden entsprechend kleiner. 0 = kein Abstand',
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 16, step_increment: 1}),
+        });
+        settings.bind('window-gap', windowGap, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('window-corners', windowGap, 'sensitive', Gio.SettingsBindFlags.GET);
+        screenGroup.add(windowGap);
+
         page.add(screenGroup);
 
         const sessionGroup = new Adw.PreferencesGroup({

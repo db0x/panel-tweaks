@@ -10,11 +10,25 @@
 // (the frame rectangle of the window, radius `window-corners-radius`)
 // transparent. It is only added while the window is maximized or tiled, and
 // not to fullscreen windows; otherwise the app's own corners are left alone.
+//
+// With `window-gap` the work area shrinks by the gap on every side, so
+// maximized and tiled windows really are smaller and keep a gap to the screen
+// edges, the top bar and the dock; nothing is cut off. GNOME collects the
+// struts of the top bar, the dock etc. and hands them to
+// Meta.Workspace.set_builtin_struts(): that method is wrapped to make each
+// strut thicker by the gap and to add a strut of the gap's width on the
+// screen edges that have none. (Real struts of our own would be counted into
+// the next computation and grow with every update.) Two tiled halves still
+// meet in the middle: their size is GNOME's.
+
 
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
+import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const EFFECT_NAME = 'panel-tweaks-window-corners';
 
@@ -60,20 +74,92 @@ function isMaximizedOrTiled(metaWindow) {
     return !!(metaWindow.maximized_horizontally || metaWindow.maximized_vertically);
 }
 
+// Thicken GNOME's struts by `gap` and add struts of `gap` on free screen edges.
+function addGap(struts, gap) {
+    if (gap <= 0)
+        return struts;
+    const {LEFT, RIGHT, TOP, BOTTOM} = Meta.Side;
+    const result = struts.map(strut => {
+        let {x, y, width, height} = strut.rect;
+        if (strut.side === TOP)
+            height += gap;
+        else if (strut.side === BOTTOM)
+            [y, height] = [y - gap, height + gap];
+        else if (strut.side === LEFT)
+            width += gap;
+        else if (strut.side === RIGHT)
+            [x, width] = [x - gap, width + gap];
+        return new Meta.Strut({rect: new Mtk.Rectangle({x, y, width, height}), side: strut.side});
+    });
+
+    // Mutter only takes struts at the edges of the whole screen.
+    const screenWidth = global.screen_width;
+    const screenHeight = global.screen_height;
+    for (const m of Main.layoutManager.monitors) {
+        const add = (side, x, y, width, height) => result.push(
+            new Meta.Strut({rect: new Mtk.Rectangle({x, y, width, height}), side}));
+        if (m.y <= 0)
+            add(TOP, m.x, m.y, m.width, gap);
+        if (m.y + m.height >= screenHeight)
+            add(BOTTOM, m.x, m.y + m.height - gap, m.width, gap);
+        if (m.x <= 0)
+            add(LEFT, m.x, m.y, gap, m.height);
+        if (m.x + m.width >= screenWidth)
+            add(RIGHT, m.x + m.width - gap, m.y, gap, m.height);
+    }
+    return result;
+}
+
 export class WindowCorners {
     constructor(settings) {
         this._settings = settings;
         this._windows = new Set();
 
-        this._settings.connectObject('changed::window-corners-radius',
-            () => this._updateAll(), this);
+        this._settings.connectObject(
+            'changed::window-corners-radius', () => this._updateAll(),
+            'changed::window-gap', () => this._updateRegions(),
+            this);
         global.display.connectObject('window-created',
             (_display, metaWindow) => this._track(metaWindow), this);
         for (const actor of global.get_window_actors())
             this._track(actor.meta_window);
+
+        this._patchStruts();
+    }
+
+    // The gap in stage pixels.
+    get _gap() {
+        const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
+        return this._settings.get_int('window-gap') * scaleFactor;
+    }
+
+    _patchStruts() {
+        const proto = Meta.Workspace.prototype;
+        const original = proto.set_builtin_struts;
+        const self = this;
+        const wrapper = function (struts) {
+            return original.call(this, addGap(struts, self._gap));
+        };
+        this._strutPatch = {proto, original, wrapper};
+        proto.set_builtin_struts = wrapper;
+        this._updateRegions();
+    }
+
+    _unpatchStruts() {
+        const {proto, original, wrapper} = this._strutPatch;
+        if (proto.set_builtin_struts === wrapper)
+            proto.set_builtin_struts = original;
+        this._strutPatch = null;
+        this._updateRegions();
+    }
+
+    // Let GNOME compute the struts again (through the wrapper).
+    _updateRegions() {
+        Main.layoutManager._queueUpdateRegions?.();
     }
 
     destroy() {
+        this._unpatchStruts();
         global.display.disconnectObject(this);
         this._settings.disconnectObject(this);
         for (const metaWindow of this._windows) {
@@ -147,6 +233,7 @@ export class WindowCorners {
         // (shadows of client-side decorations) around the frame.
         const buffer = metaWindow.get_buffer_rect();
         const frame = metaWindow.get_frame_rect();
+
         effect.update(
             [buffer.width, buffer.height],
             [frame.x - buffer.x, frame.y - buffer.y, frame.width, frame.height],

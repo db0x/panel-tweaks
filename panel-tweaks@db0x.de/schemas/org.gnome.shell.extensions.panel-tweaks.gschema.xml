@@ -70,6 +70,12 @@
       <default>12</default>
       <summary>Corner radius of maximized and tiled windows in pixels</summary>
     </key>
+    <key name="window-gap" type="i">
+      <range min="0" max="16"/>
+      <default>4</default>
+      <summary>Gap around maximized and tiled windows in pixels</summary>
+      <description>The work area shrinks by this gap on every side, so maximized and tiled windows keep it to the screen edges, the top bar and the dock. 0 = no gap. Only used with window-corners.</description>
+    </key>
     <key name="static-workspace-background" type="b">
       <default>true</default>
       <summary>Keep the background still when switching workspaces</summary>
