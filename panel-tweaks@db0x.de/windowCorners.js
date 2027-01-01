@@ -20,6 +20,11 @@
 // screen edges that have none. (Real struts of our own would be counted into
 // the next computation and grow with every update.) Two tiled halves still
 // meet in the middle: their size is GNOME's.
+//
+// Guake never gets a gap: it positions itself inside the work area, so after
+// each positioning its edges that lie on the work area are pushed out again
+// by the gap (as a user operation, which mutter doesn't confine to the work
+// area), within the monitor.
 
 
 import Cogl from 'gi://Cogl';
@@ -72,6 +77,11 @@ function isMaximizedOrTiled(metaWindow) {
     if (typeof metaWindow.get_tile_mode === 'function')
         return metaWindow.get_tile_mode() !== 0;
     return !!(metaWindow.maximized_horizontally || metaWindow.maximized_vertically);
+}
+
+function isGuake(metaWindow) {
+    return /^guake$/i.test(metaWindow.get_wm_class() ?? '') ||
+        /^guake$/i.test(metaWindow.get_wm_class_instance?.() ?? '');
 }
 
 // Thicken GNOME's struts by `gap` and add struts of `gap` on free screen edges.
@@ -178,7 +188,8 @@ export class WindowCorners {
         if (!metaWindow || this._windows.has(metaWindow))
             return;
         const type = metaWindow.get_window_type();
-        if (type !== Meta.WindowType.NORMAL && type !== Meta.WindowType.DIALOG)
+        if (type !== Meta.WindowType.NORMAL && type !== Meta.WindowType.DIALOG &&
+            !isGuake(metaWindow))
             return;
 
         this._windows.add(metaWindow);
@@ -206,12 +217,55 @@ export class WindowCorners {
             });
     }
 
+    // Push Guake's edges that lie on the work area out by the gap.
+    _queueUngap(metaWindow) {
+        if (metaWindow._panelTweaksUngapQueued)
+            return;
+        metaWindow._panelTweaksUngapQueued = true;
+        global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+            delete metaWindow._panelTweaksUngapQueued;
+            if (this._windows?.has(metaWindow))
+                this._ungap(metaWindow);
+            return false;
+        });
+    }
+
+    _ungap(metaWindow) {
+        const gap = this._gap;
+        if (gap <= 0 || metaWindow.minimized || metaWindow.is_fullscreen())
+            return;
+        const frame = metaWindow.get_frame_rect();
+        const work = metaWindow.get_work_area_current_monitor();
+        const monitor = global.display.get_monitor_geometry(metaWindow.get_monitor());
+
+        let left = frame.x, top = frame.y;
+        let right = frame.x + frame.width, bottom = frame.y + frame.height;
+        if (left === work.x)
+            left = Math.max(monitor.x, left - gap);
+        if (top === work.y)
+            top = Math.max(monitor.y, top - gap);
+        if (right === work.x + work.width)
+            right = Math.min(monitor.x + monitor.width, right + gap);
+        if (bottom === work.y + work.height)
+            bottom = Math.min(monitor.y + monitor.height, bottom + gap);
+
+        if (left === frame.x && top === frame.y &&
+            right === frame.x + frame.width && bottom === frame.y + frame.height)
+            return;
+        metaWindow.move_resize_frame(true, left, top, right - left, bottom - top);
+    }
+
     _updateAll() {
         for (const metaWindow of this._windows)
             this._update(metaWindow);
     }
 
     _update(metaWindow) {
+        if (isGuake(metaWindow)) {
+            this._queueUngap(metaWindow);
+            return;
+        }
+
         const actor = this._actorOf(metaWindow);
         if (!actor)
             return;

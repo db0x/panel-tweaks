@@ -87,7 +87,7 @@ draws itself; fullscreen windows are left alone.
 Those windows also keep a gap (default 4 px) to the screen edges, the top bar
 and the dock, so they seem to float: the work area GNOME fits them into
 shrinks by the gap, so they really are smaller and nothing is cut off. Two
-windows tiled side by side still meet in the middle.
+windows tiled side by side still meet in the middle. Guake never gets a gap.
 
 Off by default; switch it on under *Bildschirm* in the preferences.
 
@@ -386,6 +386,11 @@ them thicker by the gap and adds a strut of the gap's width on screen edges
 without one. Struts of our own actors would be counted into the next
 computation and grow each time. On disable the original method is put back
 and the struts are computed again.
+
+Guake positions itself inside the work area. After each positioning its edges
+that lie on the work area are pushed out by the gap again with
+`move_resize_frame()` as a user operation, which mutter doesn't confine to the
+work area.
 
 ### Static workspace background
 
