@@ -6,7 +6,10 @@
 // own glass settings, and while the glass is on, the tint of the free bar is
 // the one of the free dock (background color and its transparent alpha).
 //
-// Used by the shell (transparentTopBar.js) and the preferences, so it only
+// The glass of the menus (menuGlass.js) uses the same link with `always`: it
+// follows the dock regardless of `top-bar-glass-follow-dock`.
+//
+// Used by the shell (transparentTopBar.js, menuGlass.js) and the preferences, so it only
 // uses Gio/GLib. dash2dock's schema is loaded from the extension's own
 // directory, like dash2dock does itself.
 
@@ -51,8 +54,9 @@ function loadDockSettings() {
  * through `onChanged`.
  */
 export class DockGlassLink {
-    constructor(settings, onChanged) {
+    constructor(settings, onChanged, {always = false} = {}) {
         this._settings = settings;
+        this._always = always;
         this._onChanged = onChanged;
         this._dock = loadDockSettings();
         this._shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
@@ -92,7 +96,8 @@ export class DockGlassLink {
 
     /** The dock's settings are used */
     get following() {
-        return this._settings.get_boolean('top-bar-glass-follow-dock') && this.dockAvailable;
+        return (this._always || this._settings.get_boolean('top-bar-glass-follow-dock')) &&
+            this.dockAvailable;
     }
 
     get glass() {

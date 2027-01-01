@@ -65,6 +65,15 @@ class TransparencyPage extends Adw.PreferencesPage {
         glassGroup.add(bevel);
         this.add(glassGroup);
 
+        const menuGroup = new Adw.PreferencesGroup({title: 'Menüs und Popups'});
+        const menuGlass = new Adw.SwitchRow({
+            title: 'Glaseffekt für Menüs',
+            subtitle: 'Menüs, Schnelleinstellungen, Kalender, Benachrichtigungen, OSDs, Fensterwechsler und Dialoge',
+        });
+        settings.bind('menu-glass', menuGlass, 'active', Gio.SettingsBindFlags.DEFAULT);
+        menuGroup.add(menuGlass);
+        this.add(menuGroup);
+
         // The own glass settings only count when the dock's are not used.
         const link = new DockGlassLink(settings, () => syncGlassRows());
         const syncGlassRows = () => {
@@ -72,6 +81,9 @@ class TransparencyPage extends Adw.PreferencesPage {
             follow.subtitle = link.dockAvailable
                 ? 'Glaseffekt, Unschärfe, 3D-Kante und Tönung der freien Leiste von dash2dock übernehmen'
                 : 'dash2dock ist nicht installiert oder nicht aktiv';
+            menuGroup.description = link.dockAvailable
+                ? 'Mit Unschärfe, 3D-Kante und Tönung von dash2dock – und nur, wenn dort der Glaseffekt an ist.'
+                : 'Mit der Unschärfe und der 3D-Kante von oben; dash2dock ist nicht aktiv.';
             glass.sensitive = !link.following;
             blur.sensitive = !link.following && settings.get_boolean('top-bar-glass');
             bevel.sensitive = blur.sensitive;

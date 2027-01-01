@@ -21,6 +21,7 @@ import {VolumeScroll} from './volumeScroll.js';
 import {WorkspaceScroll} from './workspaceScroll.js';
 import {StaticWorkspaceBackground} from './staticWorkspaceBackground.js';
 import {TransparentTopBar} from './transparentTopBar.js';
+import {MenuGlass} from './menuGlass.js';
 import {WindowTitle} from './windowTitle.js';
 import {KeyboardFlags} from './keyboardFlags.js';
 import {HiddenItems} from './hiddenItems.js';
@@ -36,6 +37,7 @@ const TWEAKS = [
     {key: 'workspace-scroll', Tweak: WorkspaceScroll},
     {key: 'static-workspace-background', Tweak: StaticWorkspaceBackground},
     {key: 'transparent-top-bar', Tweak: TransparentTopBar},
+    {key: 'menu-glass', Tweak: MenuGlass},
     {key: 'window-title', Tweak: WindowTitle},
     {key: 'keyboard-flags', Tweak: KeyboardFlags},
     {key: null, Tweak: HiddenItems},

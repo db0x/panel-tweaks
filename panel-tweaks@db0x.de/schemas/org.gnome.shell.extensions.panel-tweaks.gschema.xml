@@ -117,6 +117,11 @@
       <default>16</default>
       <summary>Blur of the glass effect in pixels</summary>
     </key>
+    <key name="menu-glass" type="b">
+      <default>false</default>
+      <summary>Glass effect for menus and popups</summary>
+      <description>Menus, quick settings, calendar, notification banners, OSDs, window switchers and dialogs become frosted glass with the blur, rounded edge and tint of dash2dock, whatever shell theme is used. They have it exactly when the dock has it. Without dash2dock, top-bar-glass-blur and top-bar-glass-bevel are used.</description>
+    </key>
     <key name="opacity-free" type="i">
       <range min="0" max="100"/>
       <default>0</default>

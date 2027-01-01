@@ -139,6 +139,22 @@ The rules are edited on the *Transparenz* page of the preferences. The tweak
 can be switched off there as well. Based on
 [Transparent Top Bar](https://github.com/zhanghai/gnome-shell-extension-transparent-top-bar) by Hai Zhang.
 
+### Glass menus
+
+Turns the popups of the shell into the same frosted glass as the dock of
+[dash2dock](https://github.com/db0x/dash2dock): menus, quick settings and their
+submenus, calendar, notification banners, OSDs, window and workspace switchers
+and dialogs. Blur, edge and tint are always those of the dock, changes apply
+immediately, and the menus are glass only while the dock is. Without dash2dock
+the blur and edge of the top bar's own glass settings are used, with a black
+tint of 45 %.
+
+It works with any shell theme: shapes, text and buttons stay those of the
+theme, only the background of the popup is replaced. Tooltips and the
+screenshot UI keep the theme's background.
+
+Off by default; switch it on under *Transparenz* in the preferences.
+
 ### Window title
 
 Shows the icon, the app name and the title of the focused window in the left
@@ -435,6 +451,20 @@ more vivid colours, sheen from above, the rounded edge of the dock on the
 lower edge only). Unlike the dock it shows no windows: they don't go behind
 the bar, and cloning them only pulled the shadows and the changing top rows
 of windows right below the bar into the glass.
+
+### Glass menus
+
+A shell theme can't blur what's behind an actor, so the glass is an actor of
+its own (`menuGlass.js`). `BoxPointer.open()` and the corresponding methods of
+OSDs, switchers, dialogs and quick settings submenus are wrapped: when a popup
+opens, a pane is inserted right below the actor that has the theme's
+background, and an inline style replaces that background with the dock's tint.
+Once the popup is unmapped, the pane is destroyed and the style restored.
+
+Like in dash2dock, the pane holds clones of the wallpaper, the windows and the
+overview, blurred in actor mode and shaped by the shader it shares with the top
+bar (`glassShader.js`). It takes the size, corner radii and animations from the
+popup.
 
 ### Window title
 
