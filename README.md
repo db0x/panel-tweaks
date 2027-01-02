@@ -464,7 +464,8 @@ Once the popup is unmapped, the pane is destroyed and the style restored.
 Like in dash2dock, the pane holds clones of the wallpaper, the windows and the
 overview, blurred in actor mode and shaped by the shader it shares with the top
 bar (`glassShader.js`). It takes the size, corner radii and animations from the
-popup.
+popup. Behind a dialog GNOME dims the screen with a lightbox; the pane clones
+that too, so the glass is darker than its surroundings there as well.
 
 ### Window title
 

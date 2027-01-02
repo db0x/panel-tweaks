@@ -73,8 +73,9 @@ class PanelTweaksMenuGlassPane extends Clutter.Actor {
      * @param {St.Widget} surface - what the pane lies below
      * @param {Clutter.Actor} container - ancestor of the surface, gets the pane
      * @param {object} glass - {blur, bevel}
+     * @param {Clutter.Actor?} shade - dims everything below the popup
      */
-    _init(surface, container, glass) {
+    _init(surface, container, glass, shade) {
         super._init({
             name: 'panelTweaksMenuGlass',
             clip_to_allocation: true,
@@ -114,6 +115,10 @@ class PanelTweaksMenuGlassPane extends Clutter.Actor {
             this._windows, 'visible', GObject.BindingFlags.SYNC_CREATE);
         this._content.add_child(this._createClone(
             Main.layoutManager.overviewGroup, global.stage));
+        // Without it, a dialog would be brighter than the dimmed screen
+        // around it instead of darker, like all other glass.
+        if (shade)
+            this._content.add_child(this._createClone(shade, global.stage));
 
         this._shader = new GlassShader({enabled: false});
         this._shader.setPixelSize(1);
@@ -375,7 +380,7 @@ export class MenuGlass {
             popup => this._attach(popup._list, popup));
         after(ModalDialog.ModalDialog.prototype, 'open', (dialog, opened) => {
             if (opened)
-                this._attach(dialog.dialogLayout._dialog, dialog.dialogLayout);
+                this._attach(dialog.dialogLayout._dialog, dialog.dialogLayout, dialog._lightbox);
         });
 
         // The list is only added in show(), the thumbnails of an app later
@@ -456,7 +461,7 @@ export class MenuGlass {
         return {blur: this._link.blur, bevel: this._link.bevel};
     }
 
-    _attach(surface, container) {
+    _attach(surface, container, shade = null) {
         // With `always`, `glass` is the dock's; without a dock there's
         // nothing that could switch it off but the tweak itself.
         if (!surface || !container || (this._link.following && !this._link.glass))
@@ -472,7 +477,7 @@ export class MenuGlass {
         if (!sibling)
             return;
 
-        const pane = new GlassPane(surface, container, this._getGlass());
+        const pane = new GlassPane(surface, container, this._getGlass(), shade);
         const state = {pane, style: surface.get_style(), later: 0};
         this._surfaces.set(surface, state);
         container.insert_child_below(pane, sibling);
